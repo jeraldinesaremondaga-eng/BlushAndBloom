@@ -14,7 +14,7 @@ class ShopController extends Controller
 {
     public function home(): View
     {
-        $all = Product::query()->orderBy('id')->get();
+        $all = $this->productsWithMetrics();
         $bySlug = $all->keyBy('slug');
         $essentials = collect((array) config('shop.essentials'))
             ->map(static fn (string $slug): ?Product => $bySlug->get($slug))
@@ -45,6 +45,36 @@ class ShopController extends Controller
     }
 
     public function index(): View
+    {
+        return view('shop', [
+            'title' => 'Shop | Blush and Bloom',
+            'products' => $this->sorted($this->productsWithMetrics()),
+        ]);
+    }
+
+    public function show(string $slug): View|Response
+    {
+        $all = $this->productsWithMetrics();
+        $product = $all->firstWhere('slug', $slug);
+        if ($product === null) {
+            return response()->view('errors.404', [
+                'title' => 'Product not found | Blush and Bloom',
+            ], 404);
+        }
+
+        $group = category_group($product->category);
+        $others = $this->sorted($all->reject(static fn (Product $p): bool => (int) $p->id === (int) $product->id));
+        $same = $others->filter(static fn (Product $p): bool => category_group($p->category) === $group);
+        $rest = $others->filter(static fn (Product $p): bool => category_group($p->category) !== $group);
+
+        return view('product', [
+            'title' => $product->name . ' | Blush and Bloom',
+            'product' => $product,
+            'related' => $same->concat($rest)->take(3)->values(),
+        ]);
+    }
+
+    private function productsWithMetrics(): Collection
     {
         $products = Product::query()
             ->withSum([
@@ -79,31 +109,34 @@ class ShopController extends Controller
             $product->setAttribute('popularity_score', ($orders * 10) + ($sales * 3) + $essentialBoost);
         }
 
-        return view('shop', [
-            'title' => 'Shop | Blush and Bloom',
-            'products' => $this->sorted($products),
-        ]);
-    }
+        $trendingIds = $products
+            ->filter(static fn (Product $p): bool => (int) $p->popularity_score > 0)
+            ->sortByDesc(static fn (Product $p): array => [(int) $p->popularity_score, -(int) $p->id])
+            ->take(6)
+            ->pluck('id')
+            ->all();
 
-    public function show(string $slug): View|Response
-    {
-        $product = Product::query()->where('slug', $slug)->first();
-        if ($product === null) {
-            return response()->view('errors.404', [
-                'title' => 'Product not found | Blush and Bloom',
-            ], 404);
+        $newIds = $products
+            ->sortByDesc('id')
+            ->take(8)
+            ->pluck('id')
+            ->all();
+
+        $trendingSet = array_flip($trendingIds);
+        $newSet = array_flip($newIds);
+
+        foreach ($products as $product) {
+            $id = (int) $product->id;
+            $badge = null;
+            if (isset($trendingSet[$id])) {
+                $badge = 'trending';
+            } elseif (isset($newSet[$id])) {
+                $badge = 'new';
+            }
+            $product->setAttribute('badge', $badge);
         }
 
-        $group = category_group($product->category);
-        $others = $this->sorted(Product::query()->where('id', '!=', $product->id)->orderBy('id')->get());
-        $same = $others->filter(static fn (Product $p): bool => category_group($p->category) === $group);
-        $rest = $others->filter(static fn (Product $p): bool => category_group($p->category) !== $group);
-
-        return view('product', [
-            'title' => $product->name . ' | Blush and Bloom',
-            'product' => $product,
-            'related' => $same->concat($rest)->take(3)->values(),
-        ]);
+        return $products;
     }
 
     private function sorted(Collection $products): Collection

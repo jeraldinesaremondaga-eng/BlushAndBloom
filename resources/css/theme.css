@@ -1168,13 +1168,22 @@ summary { cursor: pointer; }
 .sort-pill:focus-visible { outline: 0; border-color: var(--peony); box-shadow: 0 0 0 4px rgba(194, 37, 95, 0.18); }
 .sort-pill.is-active { background: var(--peony); border-color: var(--peony); color: var(--white); }
 .sort-pill.is-active:hover { color: var(--white); }
+.sort-pill__dir { display: inline-flex; align-items: center; }
+.sort-pill__icon { display: none; }
+.sort-pill:not([data-dir]) .sort-pill__icon--both { display: block; opacity: 0.7; }
+.sort-pill[data-dir="asc"] .sort-pill__icon--asc { display: block; }
+.sort-pill[data-dir="desc"] .sort-pill__icon--desc { display: block; }
 .shopbar { position: sticky; top: var(--header-h); z-index: 60; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; transition: border-color 0.3s, box-shadow 0.3s; }
 .shopbar.is-stuck { border-bottom-color: var(--line); box-shadow: 0 10px 24px -18px rgba(42, 14, 34, 0.45); }
 .shopbar__inner { padding-block: 0.75rem; }
 .shop-results { padding-top: 1.75rem; }
 .empty { display: grid; justify-items: center; gap: 1rem; padding: 4rem 0; text-align: center; }
 .empty p { font-family: var(--font-display); font-size: 1.75rem; }
+.card__meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .card__type { font-size: 0.875rem; color: var(--muted); }
+.product-tag { display: inline-flex; align-items: center; width: fit-content; padding: 0.18rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.3; }
+.product-tag--new { background: var(--ink); color: var(--paper); }
+.product-tag--trending { background: color-mix(in srgb, var(--peony) 12%, var(--white)); color: var(--peony); border: 1px solid color-mix(in srgb, var(--peony) 28%, transparent); }
 .card:hover .card__media img { transform: scale(1.06); }
 
 /* ---------- Shop by type tiles ---------- */

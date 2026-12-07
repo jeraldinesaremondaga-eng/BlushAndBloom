@@ -18,6 +18,9 @@
             </div>
 
             <div class="product__info">
+                @if (! empty($product->badge))
+                    <span class="product-tag product-tag--{{ $product->badge }}">{{ $product->badge === 'trending' ? 'Trending' : 'New' }}</span>
+                @endif
                 <h1 class="product__name">{{ $product->name }}</h1>
                 <p class="product__price">{{ money((int) $product->price_cents) }}</p>
                 <p class="product__desc">{{ $product->description }}</p>

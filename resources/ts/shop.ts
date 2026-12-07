@@ -13,6 +13,7 @@ function initCatalogue(): void {
   const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
   const chips = [...document.querySelectorAll<HTMLButtonElement>("[data-filter]")];
   const sortButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-sort-btn]")];
+  const priceBtn = document.querySelector<HTMLButtonElement>("[data-sort-price]");
   const search = document.querySelector<HTMLInputElement>("[data-search]");
   const results = document.querySelector<HTMLElement>("[data-results]");
   const empty = document.querySelector<HTMLElement>("[data-empty]");
@@ -57,7 +58,10 @@ function initCatalogue(): void {
 
   const apply = (animate: boolean) => {
     const flip = animate && !prefersReducedMotion;
-    if (flip) Flip.killFlipsOf(cards);
+    if (flip) {
+      Flip.killFlipsOf(cards, true);
+      gsap.set(cards, { clearProps: "position,top,left,width,height,transform,opacity" });
+    }
     const before = flip ? Flip.getState(cards) : null;
 
     [...cards].sort(compare).forEach((card) => grid.append(card));
@@ -74,18 +78,38 @@ function initCatalogue(): void {
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
+    if (priceBtn) {
+      const isAsc = state.sort === "price-asc";
+      const isDesc = state.sort === "price-desc";
+      const isPrice = isAsc || isDesc;
+      priceBtn.classList.toggle("is-active", isPrice);
+      priceBtn.setAttribute("aria-pressed", String(isPrice));
+      if (isAsc) {
+        priceBtn.dataset.dir = "asc";
+        priceBtn.title = "Price: Low to High (click for High to Low)";
+        priceBtn.setAttribute("aria-label", "Price: low to high, click for high to low");
+      } else if (isDesc) {
+        priceBtn.dataset.dir = "desc";
+        priceBtn.title = "Price: High to Low (click for Low to High)";
+        priceBtn.setAttribute("aria-label", "Price: high to low, click for low to high");
+      } else {
+        delete priceBtn.dataset.dir;
+        priceBtn.title = "Sort by price";
+        priceBtn.setAttribute("aria-label", "Sort by price");
+      }
+    }
     if (results) results.textContent = shown === cards.length ? `${shown} products` : `Showing ${shown} of ${cards.length}`;
     if (empty) empty.hidden = shown !== 0;
     syncUrl();
 
     if (before) {
       Flip.from(before, {
-        duration: 0.65,
+        duration: 0.45,
         ease: "power3.inOut",
-        stagger: 0.015,
-        absolute: true,
-        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out", clearProps: "opacity,transform" }),
-        onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.3, ease: "power2.in" }),
+        simple: true,
+        absoluteOnLeave: true,
+        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", clearProps: "opacity,transform" }),
+        onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.94, duration: 0.25, ease: "power2.in" }),
       });
     }
 
@@ -116,6 +140,12 @@ function initCatalogue(): void {
       btn.scrollIntoView({ inline: "center", block: "nearest", behavior: prefersReducedMotion ? "auto" : "smooth" });
     }),
   );
+
+  priceBtn?.addEventListener("click", () => {
+    state.sort = state.sort === "price-asc" ? "price-desc" : "price-asc";
+    apply(true);
+    priceBtn.scrollIntoView({ inline: "center", block: "nearest", behavior: prefersReducedMotion ? "auto" : "smooth" });
+  });
 
   let timer = 0;
   search?.addEventListener("input", () => {

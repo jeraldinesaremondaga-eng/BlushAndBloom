@@ -25,13 +25,13 @@
                 <button class="sort-pill is-active" type="button" data-sort-btn="popular" aria-pressed="true">Popular</button>
                 <button class="sort-pill" type="button" data-sort-btn="latest" aria-pressed="false">Latest</button>
                 <button class="sort-pill" type="button" data-sort-btn="top-sales" aria-pressed="false">Top Sales</button>
-                <button class="sort-pill" type="button" data-sort-btn="price-asc" aria-pressed="false">
-                    <span>Price: Low to High</span>
-                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5"/></svg>
-                </button>
-                <button class="sort-pill" type="button" data-sort-btn="price-desc" aria-pressed="false">
-                    <span>Price: High to Low</span>
-                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M4.5 9.5 8 13l3.5-3.5"/></svg>
+                <button class="sort-pill" type="button" data-sort-price aria-pressed="false" aria-label="Sort by price" title="Sort by price">
+                    <span>Price</span>
+                    <span class="sort-pill__dir" aria-hidden="true">
+                        <svg class="sort-pill__icon sort-pill__icon--both" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3"/></svg>
+                        <svg class="sort-pill__icon sort-pill__icon--asc" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5"/></svg>
+                        <svg class="sort-pill__icon sort-pill__icon--desc" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M4.5 9.5 8 13l3.5-3.5"/></svg>
+                    </span>
                 </button>
             </div>
         </div>

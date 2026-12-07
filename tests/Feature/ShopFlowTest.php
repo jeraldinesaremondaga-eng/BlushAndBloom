@@ -38,8 +38,9 @@ class ShopFlowTest extends TestCase
             ->assertSee('Popular')
             ->assertSee('Latest')
             ->assertSee('Top Sales')
-            ->assertSee('Price: Low to High')
-            ->assertSee('Price: High to Low');
+            ->assertSee('data-sort-price', false)
+            ->assertSee('product-tag--trending', false)
+            ->assertSee('product-tag--new', false);
 
         $this->get('/shop/silk-veil-foundation')
             ->assertOk()

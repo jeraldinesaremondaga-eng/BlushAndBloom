@@ -4,7 +4,12 @@
         <img src="{{ $product->image_url }}" alt="" loading="lazy" onerror="this.remove()">
     </a>
     <div class="card__body">
-        <p class="card__type">{{ category_label($product->category) }}</p>
+        <div class="card__meta">
+            <p class="card__type">{{ category_label($product->category) }}</p>
+            @if (! empty($product->badge))
+                <span class="product-tag product-tag--{{ $product->badge }}">{{ $product->badge === 'trending' ? 'Trending' : 'New' }}</span>
+            @endif
+        </div>
         <h3 class="card__name"><a href="{{ route('shop.show', ['slug' => $product->slug]) }}">{{ $product->name }}</a></h3>
         <p class="card__desc">{{ $product->description }}</p>
         <form class="card__foot" method="post" action="{{ route('cart.add') }}" data-add-form>
