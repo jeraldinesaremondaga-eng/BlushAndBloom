@@ -34,7 +34,12 @@ class ShopFlowTest extends TestCase
 
         $this->get('/shop')
             ->assertOk()
-            ->assertSee('Bloom Eau de Parfum');
+            ->assertSee('Bloom Eau de Parfum')
+            ->assertSee('Popular')
+            ->assertSee('Latest')
+            ->assertSee('Top Sales')
+            ->assertSee('Price: Low to High')
+            ->assertSee('Price: High to Low');
 
         $this->get('/shop/silk-veil-foundation')
             ->assertOk()

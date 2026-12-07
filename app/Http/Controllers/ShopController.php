@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderStatus;
 use App\Models\Product;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -45,9 +46,42 @@ class ShopController extends Controller
 
     public function index(): View
     {
+        $products = Product::query()
+            ->withSum([
+                'orderItems as sales_count' => static function ($query): void {
+                    $query->whereHas('order', static function ($orderQuery): void {
+                        $orderQuery->where('status', '!=', OrderStatus::Cancelled->value);
+                    });
+                },
+            ], 'quantity')
+            ->withCount([
+                'orderItems as orders_count' => static function ($query): void {
+                    $query->whereHas('order', static function ($orderQuery): void {
+                        $orderQuery->where('status', '!=', OrderStatus::Cancelled->value);
+                    });
+                },
+            ])
+            ->orderBy('id')
+            ->get();
+
+        $essentials = array_values((array) config('shop.essentials'));
+        $essentialRank = array_flip($essentials);
+        $essentialCount = count($essentials);
+
+        foreach ($products as $product) {
+            $sales = (int) ($product->sales_count ?? 0);
+            $orders = (int) ($product->orders_count ?? 0);
+            $essentialBoost = isset($essentialRank[$product->slug])
+                ? ($essentialCount - $essentialRank[$product->slug]) * 10
+                : 0;
+
+            $product->setAttribute('sales_count', $sales);
+            $product->setAttribute('popularity_score', ($orders * 10) + ($sales * 3) + $essentialBoost);
+        }
+
         return view('shop', [
             'title' => 'Shop | Blush and Bloom',
-            'products' => $this->sorted(Product::query()->orderBy('id')->get()),
+            'products' => $this->sorted($products),
         ]);
     }
 

@@ -1158,6 +1158,16 @@ summary { cursor: pointer; }
 .sort { flex: 0 0 auto; }
 .sort select { padding-right: 2rem; cursor: pointer; }
 .results { margin-left: auto; color: var(--muted); font-size: 0.95rem; }
+.shopsort { padding-bottom: 0.75rem; }
+.shopsort__inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem 1rem; padding: 0.75rem 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+.shopsort__label { flex: none; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.shopsort__options { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; padding-block: 2px; }
+.shopsort__options::-webkit-scrollbar { display: none; }
+.sort-pill { flex: none; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; padding: 0.48rem 1rem; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 600; font-size: 0.92rem; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.sort-pill:hover { border-color: var(--peony); color: var(--peony); }
+.sort-pill:focus-visible { outline: 0; border-color: var(--peony); box-shadow: 0 0 0 4px rgba(194, 37, 95, 0.18); }
+.sort-pill.is-active { background: var(--peony); border-color: var(--peony); color: var(--white); }
+.sort-pill.is-active:hover { color: var(--white); }
 .shopbar { position: sticky; top: var(--header-h); z-index: 60; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; transition: border-color 0.3s, box-shadow 0.3s; }
 .shopbar.is-stuck { border-bottom-color: var(--line); box-shadow: 0 10px 24px -18px rgba(42, 14, 34, 0.45); }
 .shopbar__inner { padding-block: 0.75rem; }

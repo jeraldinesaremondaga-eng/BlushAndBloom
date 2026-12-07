@@ -2,7 +2,9 @@ import { gsap } from "gsap";
 import { Flip } from "gsap/Flip";
 import { headerHeight, prefersReducedMotion } from "./motion";
 
-type Sort = "featured" | "price-asc" | "price-desc" | "name";
+type Sort = "popular" | "latest" | "top-sales" | "price-asc" | "price-desc";
+
+const VALID_SORTS: Sort[] = ["popular", "latest", "top-sales", "price-asc", "price-desc"];
 
 function initCatalogue(): void {
   const grid = document.querySelector<HTMLElement>("[data-grid]");
@@ -10,14 +12,14 @@ function initCatalogue(): void {
 
   const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
   const chips = [...document.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+  const sortButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-sort-btn]")];
   const search = document.querySelector<HTMLInputElement>("[data-search]");
-  const sortSelect = document.querySelector<HTMLSelectElement>("[data-sort]");
   const results = document.querySelector<HTMLElement>("[data-results]");
   const empty = document.querySelector<HTMLElement>("[data-empty]");
   const bar = document.querySelector<HTMLElement>("[data-shopbar]");
   const sentinel = document.querySelector<HTMLElement>("[data-shopbar-sentinel]");
 
-  const state = { group: "all", query: "", sort: "featured" as Sort };
+  const state = { group: "all", query: "", sort: "popular" as Sort };
 
   const matches = (card: HTMLElement): boolean => {
     const inGroup = state.group === "all" || card.dataset.group === state.group;
@@ -27,12 +29,20 @@ function initCatalogue(): void {
   };
 
   const compare = (a: HTMLElement, b: HTMLElement): number => {
-    const price = (c: HTMLElement) => Number(c.dataset.price);
+    const num = (c: HTMLElement, key: "price" | "id" | "sales" | "popular" | "index") => Number(c.dataset[key] ?? 0);
+    const byIndex = num(a, "index") - num(b, "index");
     switch (state.sort) {
-      case "price-asc": return price(a) - price(b);
-      case "price-desc": return price(b) - price(a);
-      case "name": return (a.querySelector(".card__name")?.textContent ?? "").localeCompare(b.querySelector(".card__name")?.textContent ?? "");
-      default: return Number(a.dataset.index) - Number(b.dataset.index);
+      case "latest":
+        return num(b, "id") - num(a, "id") || byIndex;
+      case "top-sales":
+        return num(b, "sales") - num(a, "sales") || num(b, "popular") - num(a, "popular") || byIndex;
+      case "price-asc":
+        return num(a, "price") - num(b, "price") || byIndex;
+      case "price-desc":
+        return num(b, "price") - num(a, "price") || byIndex;
+      case "popular":
+      default:
+        return num(b, "popular") - num(a, "popular") || byIndex;
     }
   };
 
@@ -41,7 +51,7 @@ function initCatalogue(): void {
     const set = (key: string, value: string, fallback: string) => (value === fallback ? url.searchParams.delete(key) : url.searchParams.set(key, value));
     set("g", state.group, "all");
     set("q", state.query.trim(), "");
-    set("s", state.sort, "featured");
+    set("s", state.sort, "popular");
     window.history.replaceState({}, "", url);
   };
 
@@ -58,6 +68,11 @@ function initCatalogue(): void {
       const active = chip.dataset.filter === state.group;
       chip.classList.toggle("is-active", active);
       chip.setAttribute("aria-pressed", String(active));
+    });
+    sortButtons.forEach((btn) => {
+      const active = btn.dataset.sortBtn === state.sort;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
     });
     if (results) results.textContent = shown === cards.length ? `${shown} products` : `Showing ${shown} of ${cards.length}`;
     if (empty) empty.hidden = shown !== 0;
@@ -92,6 +107,16 @@ function initCatalogue(): void {
     }),
   );
 
+  sortButtons.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.sortBtn as Sort | undefined;
+      if (!next || !VALID_SORTS.includes(next)) return;
+      state.sort = next;
+      apply(true);
+      btn.scrollIntoView({ inline: "center", block: "nearest", behavior: prefersReducedMotion ? "auto" : "smooth" });
+    }),
+  );
+
   let timer = 0;
   search?.addEventListener("input", () => {
     window.clearTimeout(timer);
@@ -101,11 +126,6 @@ function initCatalogue(): void {
     }, 160);
   });
 
-  sortSelect?.addEventListener("change", () => {
-    state.sort = sortSelect.value as Sort;
-    apply(true);
-  });
-
   document.querySelector("[data-clear]")?.addEventListener("click", () => {
     state.group = "all";
     state.query = "";
@@ -113,19 +133,19 @@ function initCatalogue(): void {
     apply(true);
   });
 
-  // Start from whatever the address says, for example /shop?g=lips
+  // Start from whatever the address says, for example /shop?g=lips&s=top-sales
   const params = new URLSearchParams(window.location.search);
   const group = params.get("g");
   if (group && chips.some((chip) => chip.dataset.filter === group)) state.group = group;
   state.query = params.get("q") ?? "";
   if (search) search.value = state.query;
   const sort = params.get("s") as Sort | null;
-  if (sort && ["price-asc", "price-desc", "name"].includes(sort)) {
+  if (sort && VALID_SORTS.includes(sort)) {
     state.sort = sort;
-    if (sortSelect) sortSelect.value = sort;
   }
   apply(false);
   document.querySelector<HTMLElement>(".filters .is-active")?.scrollIntoView({ inline: "center", block: "nearest" });
+  document.querySelector<HTMLElement>(".shopsort__options .is-active")?.scrollIntoView({ inline: "center", block: "nearest" });
 
   // Give the sticky bar a soft edge once it is stuck.
   if (bar && sentinel && "IntersectionObserver" in window) {

@@ -14,17 +14,29 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
         <input type="search" placeholder="Search products" autocomplete="off" data-search>
     </label>
-    <label class="sort">
-        <span class="visually-hidden">Sort by</span>
-        <select data-sort>
-            <option value="featured">Featured</option>
-            <option value="price-asc">Price, low to high</option>
-            <option value="price-desc">Price, high to low</option>
-            <option value="name">Name, A to Z</option>
-        </select>
-    </label>
     <p class="results" role="status" data-results></p>
 </div>
+
+<section class="shopsort" aria-label="Sort products">
+    <div class="container">
+        <div class="shopsort__inner">
+            <span class="shopsort__label" id="sort-label">Sort by</span>
+            <div class="shopsort__options" role="group" aria-labelledby="sort-label" data-sort-options>
+                <button class="sort-pill is-active" type="button" data-sort-btn="popular" aria-pressed="true">Popular</button>
+                <button class="sort-pill" type="button" data-sort-btn="latest" aria-pressed="false">Latest</button>
+                <button class="sort-pill" type="button" data-sort-btn="top-sales" aria-pressed="false">Top Sales</button>
+                <button class="sort-pill" type="button" data-sort-btn="price-asc" aria-pressed="false">
+                    <span>Price: Low to High</span>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5"/></svg>
+                </button>
+                <button class="sort-pill" type="button" data-sort-btn="price-desc" aria-pressed="false">
+                    <span>Price: High to Low</span>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M4.5 9.5 8 13l3.5-3.5"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
 
 <div data-shopbar-sentinel aria-hidden="true"></div>
 <div class="shopbar" data-shopbar>
