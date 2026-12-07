@@ -455,15 +455,15 @@ summary { cursor: pointer; }
 .card-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1rem; }
 .card-panel__title { font-weight: 700; font-size: 0.98rem; color: var(--ink); }
 .card-brands { display: inline-flex; align-items: center; gap: 0.35rem; }
-.card-brand-pill { padding: 0.16rem 0.52rem; border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
-.card-brand-pill.is-detected { border-color: var(--peony); background: var(--peony); color: var(--white); }
+.card-brand-pill { display: inline-flex; align-items: center; justify-content: center; width: 2.35rem; height: 1.55rem; border-radius: 0.35rem; overflow: hidden; border: 1.5px solid transparent; transition: opacity 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.card-brand-pill img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.card-brands.has-detected .card-brand-pill:not(.is-detected) { opacity: 0.32; filter: grayscale(0.4); }
+.card-brand-pill.is-detected { border-color: var(--peony); box-shadow: 0 0 0 2px rgba(194, 37, 95, 0.2); transform: translateY(-1px); }
 .card-input { position: relative; display: flex; align-items: center; }
-.card-input input { padding-right: 5rem; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
-.card-input__brand { position: absolute; right: 0.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; color: var(--muted); pointer-events: none; font-size: 0.75rem; font-weight: 700; }
+.card-input input { padding-right: 4.5rem; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
+.card-input__brand { position: absolute; right: 0.65rem; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); pointer-events: none; }
+.card-input__logo { width: 2.5rem; height: 1.6rem; border-radius: 0.3rem; object-fit: contain; display: block; }
 .card-input__badge { display: inline-flex; align-items: center; justify-content: center; padding: 0.18rem 0.5rem; border-radius: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; line-height: 1.2; }
-.card-input__badge--visa { background: #1a1f71; color: #fff; }
-.card-input__badge--mastercard { background: #222; color: #fff; }
-.card-input__badge--american-express { background: #016fd0; color: #fff; }
 .card-input__badge--other { background: var(--ink); color: var(--paper); }
 @media (max-width: 559px) { .fields { grid-template-columns: 1fr; } }
 

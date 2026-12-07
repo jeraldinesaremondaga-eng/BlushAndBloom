@@ -1153,7 +1153,18 @@ function setupCheckoutForm(form: HTMLFormElement): void {
     });
   }
 
+  const CARD_BRAND_ICONS: Record<string, string> = {
+    visa: "/images/payment/visa.svg",
+    mastercard: "/images/payment/mastercard.svg",
+    "american-express": "/images/payment/amex.svg",
+    discover: "/images/payment/discover.svg",
+    jcb: "/images/payment/jcb.svg",
+  };
+  const cardBrandsWrap = form.querySelector<HTMLElement>("[data-card-brands]");
+
   function renderCardBrand(cardType: string | null, niceType: string | null): void {
+    const hasMatch = cardType !== null && brandPills.some((pill) => pill.dataset.brandPill === cardType);
+    cardBrandsWrap?.classList.toggle("has-detected", hasMatch);
     brandPills.forEach((pill) => {
       pill.classList.toggle("is-detected", cardType !== null && pill.dataset.brandPill === cardType);
     });
@@ -1162,23 +1173,12 @@ function setupCheckoutForm(form: HTMLFormElement): void {
       cardBrandOut.innerHTML = GENERIC_CARD_SVG;
       return;
     }
-    const badgeClass =
-      cardType === "visa"
-        ? "card-input__badge--visa"
-        : cardType === "mastercard"
-          ? "card-input__badge--mastercard"
-          : cardType === "american-express"
-            ? "card-input__badge--american-express"
-            : "card-input__badge--other";
-    const shortLabel =
-      cardType === "visa"
-        ? "VISA"
-        : cardType === "mastercard"
-          ? "MC"
-          : cardType === "american-express"
-            ? "AMEX"
-            : niceType.toUpperCase();
-    cardBrandOut.innerHTML = `<span class="card-input__badge ${badgeClass}">${shortLabel}</span>`;
+    const iconSrc = CARD_BRAND_ICONS[cardType];
+    if (iconSrc) {
+      cardBrandOut.innerHTML = `<img class="card-input__logo" src="${iconSrc}" alt="${niceType}">`;
+      return;
+    }
+    cardBrandOut.innerHTML = `<span class="card-input__badge card-input__badge--other">${niceType.toUpperCase()}</span>`;
   }
 
   function formatCardNumberValue(raw: string): string {

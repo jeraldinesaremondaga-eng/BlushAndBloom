@@ -216,9 +216,11 @@
                     <div class="card-panel__head">
                         <span class="card-panel__title">Card details</span>
                         <div class="card-brands" aria-hidden="true" data-card-brands>
-                            <span class="card-brand-pill" data-brand-pill="visa">VISA</span>
-                            <span class="card-brand-pill" data-brand-pill="mastercard">Mastercard</span>
-                            <span class="card-brand-pill" data-brand-pill="american-express">Amex</span>
+                            <span class="card-brand-pill" data-brand-pill="visa"><img src="/images/payment/visa.svg" alt="Visa"></span>
+                            <span class="card-brand-pill" data-brand-pill="mastercard"><img src="/images/payment/mastercard.svg" alt="Mastercard"></span>
+                            <span class="card-brand-pill" data-brand-pill="american-express"><img src="/images/payment/amex.svg" alt="American Express"></span>
+                            <span class="card-brand-pill" data-brand-pill="discover"><img src="/images/payment/discover.svg" alt="Discover"></span>
+                            <span class="card-brand-pill" data-brand-pill="jcb"><img src="/images/payment/jcb.svg" alt="JCB"></span>
                         </div>
                     </div>
 
