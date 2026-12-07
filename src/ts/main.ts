@@ -1,0 +1,19 @@
+import "@fontsource/gloock/latin-400.css";
+import "@fontsource/hanken-grotesk/latin-400.css";
+import "@fontsource/hanken-grotesk/latin-600.css";
+import "@fontsource/hanken-grotesk/latin-700.css";
+import "../css/theme.css";
+
+import { initCart } from "./cart";
+import { initCheckout } from "./checkout";
+import { initHero } from "./hero";
+import { initNavigation } from "./navigation";
+import { initShop } from "./shop";
+import { initUi } from "./ui";
+
+initNavigation();
+initUi();
+initCart();
+initHero();
+initShop();
+initCheckout();

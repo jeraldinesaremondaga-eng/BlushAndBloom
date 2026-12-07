@@ -1,0 +1,23 @@
+{
+  "name": "blush-and-bloom",
+  "private": true,
+  "scripts": {
+    "build": "bun build src/ts/main.ts --outdir public/assets --minify",
+    "dev": "bun build src/ts/main.ts --outdir public/assets --watch",
+    "serve": "php -S localhost:8000 -t public public/router.php",
+    "start": "bun run scripts/dev-all.ts",
+    "fix": "bun run scripts/doctor.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/gloock": "^5.0.0",
+    "@fontsource/hanken-grotesk": "^5.0.0",
+    "@popperjs/core": "^2.11.8",
+    "bootstrap": "^5.3.3",
+    "gsap": "^3.12.5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.5.0"
+  }
+}
