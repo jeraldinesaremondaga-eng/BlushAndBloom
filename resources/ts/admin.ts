@@ -36,7 +36,6 @@ export function initAdmin(): void {
     if (h) activateTab(h, false);
   });
 
-  // --- Expandable table detail rows ---
   function toggleDetailRow(key: string, forceOpen?: boolean): void {
     const detail = root?.querySelector<HTMLElement>(`[data-detail-for="${key}"]`);
     const btn = root?.querySelector<HTMLButtonElement>(`[data-row-toggle="${key}"]`);
@@ -61,7 +60,6 @@ export function initAdmin(): void {
     }
   }
 
-  // --- Orders filter & search ---
   const orderSearch = root.querySelector<HTMLInputElement>("[data-order-search]");
   const orderStatusBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-order-status]"));
   const orderPayment = root.querySelector<HTMLSelectElement>("[data-order-payment]");
@@ -94,7 +92,6 @@ export function initAdmin(): void {
     });
   });
 
-  // --- Customers filter & search ---
   const custSearch = root.querySelector<HTMLInputElement>("[data-customer-search]");
   const custBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-customer-filter]"));
   const custRows = Array.from(root.querySelectorAll<HTMLElement>("[data-customer-row]"));
@@ -128,7 +125,6 @@ export function initAdmin(): void {
     });
   });
 
-  // --- Support Inbox filter & search ---
   const inboxSearch = root.querySelector<HTMLInputElement>("[data-inbox-search]");
   const inboxBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-inbox-status]"));
   const inboxRows = Array.from(root.querySelectorAll<HTMLElement>("[data-inbox-row]"));
@@ -157,7 +153,34 @@ export function initAdmin(): void {
     });
   });
 
-  // --- Click delegation (row toggles, cross-tab jumps, copy) ---
+  const prodSearch = root.querySelector<HTMLInputElement>("[data-product-search]");
+  const prodBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-product-group]"));
+  const prodRows = Array.from(root.querySelectorAll<HTMLElement>("[data-product-row]"));
+  const prodEmpty = root.querySelector<HTMLElement>("[data-product-empty]");
+  let activeProdGroup = "all";
+
+  function filterProducts(): void {
+    const q = (prodSearch?.value ?? "").trim().toLowerCase();
+    let visible = 0;
+    for (const row of prodRows) {
+      const grpOk = activeProdGroup === "all" || row.dataset.group === activeProdGroup;
+      const qOk = q === "" || (row.dataset.search ?? "").includes(q);
+      const show = grpOk && qOk;
+      row.hidden = !show;
+      if (show) visible++;
+    }
+    if (prodEmpty) prodEmpty.hidden = visible > 0 || prodRows.length === 0;
+  }
+
+  prodSearch?.addEventListener("input", filterProducts);
+  prodBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeProdGroup = btn.dataset.productGroup ?? "all";
+      prodBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+      filterProducts();
+    });
+  });
+
   root.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
 
@@ -206,7 +229,6 @@ export function initAdmin(): void {
     }
   });
 
-  // --- Live mailto draft sync inside Support Inbox ---
   root.querySelectorAll<HTMLFormElement>("[data-ticket-form]").forEach((form) => {
     const textarea = form.querySelector<HTMLTextAreaElement>("[data-reply-text]");
     const mailBtn = form.querySelector<HTMLAnchorElement>("[data-mailto-btn]");

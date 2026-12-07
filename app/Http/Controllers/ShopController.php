@@ -94,24 +94,17 @@ class ShopController extends Controller
             ->orderBy('id')
             ->get();
 
-        $essentials = array_values((array) config('shop.essentials'));
-        $essentialRank = array_flip($essentials);
-        $essentialCount = count($essentials);
-
         foreach ($products as $product) {
             $sales = (int) ($product->sales_count ?? 0);
             $orders = (int) ($product->orders_count ?? 0);
-            $essentialBoost = isset($essentialRank[$product->slug])
-                ? ($essentialCount - $essentialRank[$product->slug]) * 10
-                : 0;
 
             $product->setAttribute('sales_count', $sales);
-            $product->setAttribute('popularity_score', ($orders * 10) + ($sales * 3) + $essentialBoost);
+            $product->setAttribute('popularity_score', ($orders * 10) + ($sales * 3));
         }
 
         $trendingIds = $products
-            ->filter(static fn (Product $p): bool => (int) $p->popularity_score > 0)
-            ->sortByDesc(static fn (Product $p): array => [(int) $p->popularity_score, -(int) $p->id])
+            ->filter(static fn (Product $p): bool => (int) $p->sales_count > 0)
+            ->sortByDesc(static fn (Product $p): array => [(int) $p->sales_count, (int) $p->popularity_score, -(int) $p->id])
             ->take(6)
             ->pluck('id')
             ->all();

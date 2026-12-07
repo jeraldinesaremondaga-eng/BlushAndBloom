@@ -39,7 +39,7 @@ class ShopFlowTest extends TestCase
             ->assertSee('Latest')
             ->assertSee('Top Sales')
             ->assertSee('data-sort-price', false)
-            ->assertSee('product-tag--trending', false)
+            ->assertDontSee('product-tag--trending', false)
             ->assertSee('product-tag--new', false);
 
         $this->get('/shop/silk-veil-foundation')
@@ -131,6 +131,10 @@ class ShopFlowTest extends TestCase
             ->assertOk()
             ->assertSee(order_number((int) $order->id))
             ->assertSee('Thank you, Jane.');
+
+        $this->get('/shop')
+            ->assertOk()
+            ->assertSee('product-tag--trending', false);
 
         $this->post('/track', [
             'order_ref' => order_number((int) $order->id),
@@ -256,5 +260,23 @@ class ShopFlowTest extends TestCase
             ->assertRedirect('/admin#inbox');
 
         $this->assertNull(Message::query()->find($message->id));
+
+        $this->withHeaders($authHeaders)
+            ->post('/admin/products', [
+                'name' => 'Velvet Rose Cheek Tint',
+                'category' => 'blush',
+                'price' => '24.50',
+                'description' => 'A sheer liquid tint that melts into cheeks.',
+                'image_url' => '',
+            ])->assertRedirect('/admin#products');
+
+        $created = Product::query()->where('slug', 'velvet-rose-cheek-tint')->firstOrFail();
+        $this->assertSame(2450, $created->price_cents);
+
+        $this->withHeaders($authHeaders)
+            ->post('/admin/products/delete', ['id' => $created->id])
+            ->assertRedirect('/admin#products');
+
+        $this->assertNull(Product::query()->find($created->id));
     }
 }

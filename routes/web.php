@@ -37,6 +37,8 @@ Route::post('/contact', [ContactController::class, 'send'])->name('contact.send'
 
 Route::prefix('admin')->middleware('admin.auth')->name('admin.')->group(function (): void {
     Route::get('/', [AdminController::class, 'index'])->name('index');
+    Route::post('/products', [AdminController::class, 'createProduct'])->name('products.create');
+    Route::post('/products/delete', [AdminController::class, 'deleteProduct'])->name('products.delete');
     Route::post('/orders/status', [AdminController::class, 'updateOrder'])->name('orders.status');
     Route::post('/orders/delete', [AdminController::class, 'deleteOrder'])->name('orders.delete');
     Route::get('/orders/{order}/slip', [AdminController::class, 'packingSlip'])->name('orders.slip');

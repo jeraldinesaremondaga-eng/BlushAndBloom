@@ -7,12 +7,14 @@ namespace App\Http\Controllers;
 use App\Enums\OrderStatus;
 use App\Models\Message;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Services\AdminAnalyticsService;
 use App\Services\CurrencyService;
 use App\Services\WebhookService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,6 +31,7 @@ class AdminController extends Controller
     {
         $orders = Order::with('items.product')->orderByDesc('id')->get();
         $messages = Message::query()->orderByDesc('id')->get();
+        $products = Product::query()->withCount('orderItems')->orderByDesc('id')->get();
         $data = $this->analytics->build($orders, $messages);
 
         return view('admin', [
@@ -37,12 +40,86 @@ class AdminController extends Controller
             'orders' => $data['orders'],
             'messages' => $data['messages'],
             'customers' => $data['customers'],
+            'products' => $products,
+            'categories' => (array) config('shop.categories', []),
+            'groups' => (array) config('shop.groups', []),
             'statuses' => OrderStatus::cases(),
             'settings' => Setting::allAsMap(),
             'topics' => (array) config('shop.topics', []),
             'currency' => $this->currency->current(),
             'baseUrl' => $request->getSchemeAndHttpHost(),
         ]);
+    }
+
+    public function createProduct(Request $request): RedirectResponse
+    {
+        $name = mb_substr(trim((string) $request->input('name', '')), 0, 120);
+        $category = trim((string) $request->input('category', ''));
+        $description = mb_substr(trim((string) $request->input('description', '')), 0, 500);
+        $imageUrl = mb_substr(trim((string) $request->input('image_url', '')), 0, 500);
+        $priceRaw = str_replace(',', '', trim((string) $request->input('price', '')));
+
+        if ($name === '') {
+            return $this->finish('danger', 'Enter a product name.', '#products');
+        }
+
+        $categories = (array) config('shop.categories', []);
+        if (! array_key_exists($category, $categories)) {
+            return $this->finish('danger', 'Choose a valid product category.', '#products');
+        }
+
+        if ($priceRaw === '' || ! is_numeric($priceRaw) || (float) $priceRaw <= 0) {
+            return $this->finish('danger', 'Enter a valid price greater than 0.', '#products');
+        }
+
+        if ($description === '') {
+            return $this->finish('danger', 'Enter a short product description.', '#products');
+        }
+
+        if (
+            $imageUrl !== ''
+            && ! str_starts_with($imageUrl, '/')
+            && ! filter_var($imageUrl, FILTER_VALIDATE_URL)
+        ) {
+            return $this->finish('danger', 'Enter a valid image URL starting with http://, https://, or /.', '#products');
+        }
+
+        $baseSlug = Str::slug($name) ?: 'product';
+        $slug = $baseSlug;
+        $suffix = 2;
+        while (Product::query()->where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $suffix;
+            $suffix++;
+        }
+
+        Product::query()->create([
+            'slug' => $slug,
+            'name' => $name,
+            'category' => $category,
+            'description' => $description,
+            'price_cents' => (int) round((float) $priceRaw * 100),
+            'image_url' => $imageUrl,
+        ]);
+
+        return $this->finish('success', 'Product "' . $name . '" added to the shop.', '#products');
+    }
+
+    public function deleteProduct(Request $request): RedirectResponse
+    {
+        $id = (int) $request->input('id', 0);
+        $product = Product::query()->find($id);
+        if ($product === null) {
+            return $this->finish('danger', 'Product not found.', '#products');
+        }
+
+        if ($product->orderItems()->exists()) {
+            return $this->finish('danger', 'Cannot remove "' . $product->name . '" because it is linked to existing orders.', '#products');
+        }
+
+        $name = $product->name;
+        $product->delete();
+
+        return $this->finish('success', 'Product "' . $name . '" removed.', '#products');
     }
 
     public function updateOrder(Request $request): RedirectResponse

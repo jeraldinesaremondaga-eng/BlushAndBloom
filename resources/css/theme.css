@@ -773,6 +773,10 @@ summary { cursor: pointer; }
 
 .admin-wrap { display: grid; gap: 1.5rem; }
 .admin-pane { display: grid; gap: 1.25rem; }
+.admin-prod { display: flex; align-items: center; gap: 0.75rem; min-width: 14rem; }
+.admin-prod__thumb { width: 2.75rem; height: 2.75rem; border-radius: 0.55rem; object-fit: cover; flex: none; background: var(--paper); border: 1px solid var(--line); }
+.admin-prod__name { font-weight: 600; text-decoration: none; }
+.admin-prod__name:hover { text-decoration: underline; }
 .admin-list { display: grid; gap: 1rem; }
 .admin__empty { color: var(--muted); }
 

@@ -113,7 +113,6 @@ function initCatalogue(): void {
       });
     }
 
-    // If the filter bar is stuck to the top, bring the first products back into view.
     if (animate && bar?.classList.contains("is-stuck")) {
       const top = (document.querySelector<HTMLElement>(".shop-results")?.getBoundingClientRect().top ?? 0) + window.scrollY;
       const target = top - headerHeight() - bar.offsetHeight - 8;
@@ -163,7 +162,6 @@ function initCatalogue(): void {
     apply(true);
   });
 
-  // Start from whatever the address says, for example /shop?g=lips&s=top-sales
   const params = new URLSearchParams(window.location.search);
   const group = params.get("g");
   if (group && chips.some((chip) => chip.dataset.filter === group)) state.group = group;
@@ -177,7 +175,6 @@ function initCatalogue(): void {
   document.querySelector<HTMLElement>(".filters .is-active")?.scrollIntoView({ inline: "center", block: "nearest" });
   document.querySelector<HTMLElement>(".shopsort__options .is-active")?.scrollIntoView({ inline: "center", block: "nearest" });
 
-  // Give the sticky bar a soft edge once it is stuck.
   if (bar && sentinel && "IntersectionObserver" in window) {
     new IntersectionObserver(
       ([entry]) => bar.classList.toggle("is-stuck", !entry.isIntersecting && entry.boundingClientRect.top < headerHeight()),
@@ -186,10 +183,8 @@ function initCatalogue(): void {
   }
 }
 
-/** Product pictures rise like a curtain the first time they scroll into view. */
 function initReveal(): void {
   if (prefersReducedMotion || !("IntersectionObserver" in window)) return;
-  // Watch the whole card: the picture itself is clipped away until it is revealed, so it can't be observed.
   const items = [...document.querySelectorAll<HTMLElement>("[data-reveal] .card, [data-reveal] .tile")].filter(
     (item) => item.getBoundingClientRect().top > window.innerHeight * 0.9,
   );

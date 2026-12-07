@@ -67,6 +67,9 @@
             <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="orders">
                 Orders <span class="admin-tab__count">{{ count($orders) }}</span>
             </button>
+            <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="products">
+                Products <span class="admin-tab__count">{{ count($products) }}</span>
+            </button>
             <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="customers">
                 Customers <span class="admin-tab__count">{{ count($customers) }}</span>
             </button>
@@ -730,6 +733,129 @@
                 </div>
             @endif
             <p class="admin__empty" data-inbox-empty hidden>No messages match your filter.</p>
+        </div>
+
+        <div class="admin-pane" data-pane="products" hidden>
+            <div class="panel">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">Add new product</h2>
+                    <span class="muted">Prices are stored in USD and converted automatically</span>
+                </div>
+                <form method="post" action="{{ route('admin.products.create') }}" class="fields">
+                    @csrf
+                    <div class="field">
+                        <label for="prod-name">Product name</label>
+                        <input id="prod-name" name="name" type="text" maxlength="120" required placeholder="e.g. Velvet Rose Cheek Tint">
+                    </div>
+                    <div class="field">
+                        <label for="prod-category">Category</label>
+                        <select id="prod-category" name="category" required>
+                            @foreach ($groups as $groupSlug => $groupLabel)
+                                <optgroup label="{{ $groupLabel }}">
+                                    @foreach ($categories as $catSlug => $catMeta)
+                                        @continue(($catMeta['group'] ?? '') !== $groupSlug)
+                                        <option value="{{ $catSlug }}">{{ $catMeta['label'] }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="prod-price">Price (USD)</label>
+                        <input id="prod-price" name="price" type="number" step="0.01" min="0.01" required placeholder="24.00">
+                    </div>
+                    <div class="field">
+                        <label for="prod-image">Image URL <span class="field__opt">optional</span></label>
+                        <input id="prod-image" name="image_url" type="url" maxlength="500" placeholder="https://images.unsplash.com/...">
+                    </div>
+                    <div class="field field--full">
+                        <label for="prod-desc">Description</label>
+                        <textarea id="prod-desc" name="description" rows="2" maxlength="500" required placeholder="Short everyday description shown on the product card and detail page."></textarea>
+                    </div>
+                    <div class="field field--full">
+                        <div class="order__actions-left">
+                            <button class="btn btn-bloom btn-sm" type="submit">Add product</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="toolbar">
+                <label class="toolbar__search">
+                    <span class="visually-hidden">Search products</span>
+                    <input type="search" placeholder="Search products by name, slug, or category…" data-product-search>
+                </label>
+                <div class="toolbar__chips" role="group" aria-label="Filter products by group">
+                    <button class="chip is-active" type="button" data-product-group="all">All ({{ count($products) }})</button>
+                    @foreach ($groups as $groupSlug => $groupLabel)
+                        <button class="chip" type="button" data-product-group="{{ $groupSlug }}">{{ $groupLabel }}</button>
+                    @endforeach
+                </div>
+            </div>
+
+            @if ($products->isEmpty())
+                <p class="admin__empty">No products in the catalog yet.</p>
+            @else
+                <div class="panel panel--table">
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th class="num">Price</th>
+                                    <th class="num">Orders</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($products as $prod)
+                                    @php
+                                        $prodGroup = category_group($prod->category);
+                                        $prodCatLabel = category_label($prod->category);
+                                        $prodSearch = strtolower($prod->name . ' ' . $prod->slug . ' ' . $prodCatLabel . ' ' . $prodGroup);
+                                        $linkedOrders = (int) ($prod->order_items_count ?? 0);
+                                    @endphp
+                                    <tr data-product-row data-group="{{ $prodGroup }}" data-search="{{ $prodSearch }}">
+                                        <td>
+                                            <div class="admin-prod">
+                                                @if ($prod->image_url !== '')
+                                                    <img class="admin-prod__thumb" src="{{ $prod->image_url }}" alt="" loading="lazy" onerror="this.remove()">
+                                                @endif
+                                                <div>
+                                                    <a class="admin-prod__name" href="{{ route('shop.show', ['slug' => $prod->slug]) }}" target="_blank" rel="noopener">{{ $prod->name }}</a>
+                                                    <span class="sub-line">{{ $prod->description }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {{ $prodCatLabel }}
+                                            <span class="sub-line">{{ $groups[$prodGroup] ?? ucfirst($prodGroup) }}</span>
+                                        </td>
+                                        <td class="num">
+                                            <strong>{{ money((int) $prod->price_cents) }}</strong>
+                                            <span class="sub-line">${{ number_format(((int) $prod->price_cents) / 100, 2) }} USD</span>
+                                        </td>
+                                        <td class="num">{{ $linkedOrders }}</td>
+                                        <td class="num">
+                                            @if ($linkedOrders > 0)
+                                                <button class="btn btn-quiet btn-sm" type="button" disabled title="Linked to {{ $linkedOrders }} order item(s)">In orders</button>
+                                            @else
+                                                <form method="post" action="{{ route('admin.products.delete') }}" data-confirm="Remove {{ $prod->name }} from the shop?">
+                                                    @csrf
+                                                    <input type="hidden" name="id" value="{{ (int) $prod->id }}">
+                                                    <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+                                                </form>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+            <p class="admin__empty" data-product-empty hidden>No products match your search.</p>
         </div>
 
         <div class="admin-pane" data-pane="integrations" hidden>
