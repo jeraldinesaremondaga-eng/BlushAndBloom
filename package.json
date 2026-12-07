@@ -1,11 +1,15 @@
 {
   "name": "blush-and-bloom",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "build": "bun build src/ts/main.ts --outdir public/assets --minify",
-    "dev": "bun build src/ts/main.ts --outdir public/assets --watch",
+    "build": "bun build resources/ts/main.ts --outdir public/assets --minify",
+    "dev": "bun build resources/ts/main.ts --outdir public/assets --watch",
     "locations": "bun run scripts/build-locations.ts",
-    "serve": "php -S localhost:8000 -t public public/router.php",
+    "vercel-build": "bun run build && bun run locations",
+    "serve": "php artisan serve --host=127.0.0.1 --port=8000",
     "start": "bun run scripts/dev-all.ts",
     "fix": "bun run scripts/doctor.ts",
     "typecheck": "tsc --noEmit"

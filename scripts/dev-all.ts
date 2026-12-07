@@ -1,7 +1,3 @@
-/**
- * Starts the shop: checks everything, rebuilds the site files when they change,
- * runs the PHP server, and opens your browser.  Run with:  bun run start
- */
 import { createServer } from "node:net";
 import { reportFailure, root, runDoctor } from "./doctor";
 
@@ -49,7 +45,7 @@ try {
 
   const procs = [
     Bun.spawn(["bun", "run", "dev"], { cwd: root, stdout: "ignore", stderr: "inherit" }),
-    Bun.spawn(["php", "-S", `localhost:${port}`, "-t", "public", "public/router.php"], { cwd: root, stdout: "ignore", stderr: "ignore" }),
+    Bun.spawn(["php", "artisan", "serve", "--host=127.0.0.1", `--port=${port}`], { cwd: root, stdout: "ignore", stderr: "ignore" }),
   ];
 
   let stopping = false;
@@ -65,7 +61,7 @@ try {
 
   if (await waitForServer(url)) {
     console.log("==============================================");
-    console.log("  Blush and Bloom is running");
+    console.log("  Blush and Bloom (Laravel) is running");
     console.log(`  Shop:   ${url}`);
     console.log(`  Admin:  ${url}/admin   (any username, password: ${adminPassword})`);
     console.log("");

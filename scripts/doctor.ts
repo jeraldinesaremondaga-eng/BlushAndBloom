@@ -1,19 +1,9 @@
-/**
- * Checks everything the shop needs and fixes what it can:
- *  - PHP is installed, is new enough, and has a php.ini with the SQLite and mbstring extensions turned on
- *  - website packages are installed and the site files are built
- *  - the storage folder can be written to
- *  - a .env file with an admin password exists
- *
- * Run it with:  bun run fix
- * It also runs automatically at the start of:  bun run start
- */
 import { accessSync, constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 
 export const root = resolve(import.meta.dir, "..");
-const REQUIRED_EXTENSIONS = ["pdo_sqlite", "sqlite3", "mbstring"];
+const REQUIRED_EXTENSIONS = ["pdo_sqlite", "sqlite3", "mbstring", "openssl", "fileinfo", "curl", "zip"];
 
 const say = (msg: string) => console.log(msg);
 const ok = (msg: string) => console.log(`  [ok]     ${msg}`);
@@ -32,7 +22,6 @@ function run(cmd: string[], cwd = root): { code: number; out: string } {
 
 const phpEval = (code: string) => run(["php", "-r", code]).out;
 
-/** Returns the required extensions PHP is missing. */
 function checkPhp(): string[] {
   const version = run(["php", "-r", "echo PHP_VERSION;"]);
   if (version.code !== 0) {
@@ -42,9 +31,9 @@ function checkPhp(): string[] {
     );
   }
   const [major, minor] = version.out.split(".").map(Number);
-  if (major < 8 || (major === 8 && minor < 1)) {
+  if (major < 8 || (major === 8 && minor < 3)) {
     throw new FriendlyError(
-      `PHP ${version.out} is too old. The shop needs PHP 8.1 or newer.\n` + 'Double-click "Start Blush and Bloom.bat" to install a newer one.',
+      `PHP ${version.out} is too old. Laravel needs PHP 8.3 or newer.\n` + 'Double-click "Start Blush and Bloom.bat" to install a newer one.',
     );
   }
   ok(`PHP ${version.out} is installed`);
@@ -52,7 +41,6 @@ function checkPhp(): string[] {
   return REQUIRED_EXTENSIONS.filter((ext) => !loaded.includes(ext));
 }
 
-/** Turns ";extension=pdo_sqlite" into "extension=pdo_sqlite", or adds the line if it isn't there at all. */
 function enableExtension(ini: string, name: string): string {
   const body = `"?(php_)?${name}(\\.dll|\\.so)?"?`;
   if (new RegExp(`^\\s*extension\\s*=\\s*${body}\\s*$`, "mi").test(ini)) return ini;
@@ -66,11 +54,10 @@ function fixPhpIni(missing: string[]): void {
   let iniPath = phpEval("echo php_ini_loaded_file() ?: '';");
 
   if (!iniPath) {
-    // A fresh PHP install has no php.ini at all. Make one from the template that ships with PHP.
     const template = ["php.ini-development", "php.ini-production"].map((f) => join(phpDir, f)).find(existsSync);
     if (!template) {
       throw new FriendlyError(
-        `PHP has no php.ini and I couldn't find a template to copy.\nLooked in: ${phpDir}\nPlease send a photo of this message to whoever gave you the shop.`,
+        `PHP has no php.ini and I couldn't find a template to copy.\nLooked in: ${phpDir}`,
       );
     }
     iniPath = join(phpDir, "php.ini");
@@ -94,11 +81,7 @@ function fixPhpIni(missing: string[]): void {
 
   const stillMissing = checkPhp();
   if (stillMissing.length > 0) {
-    throw new FriendlyError(
-      `PHP still can't load: ${stillMissing.join(", ")}.\n` +
-        `The extension files should be in the "ext" folder next to php.exe (${join(phpDir, "ext")}).\n` +
-        "Please send a photo of this message to whoever gave you the shop.",
-    );
+    throw new FriendlyError(`PHP still can't load: ${stillMissing.join(", ")}.`);
   }
 }
 
@@ -107,6 +90,19 @@ function newestMtime(path: string): number {
   const stat = statSync(path);
   if (!stat.isDirectory()) return stat.mtimeMs;
   return Math.max(0, ...readdirSync(path).map((name) => newestMtime(join(path, name))));
+}
+
+function checkComposer(): void {
+  if (existsSync(join(root, "vendor", "autoload.php"))) {
+    ok("Laravel dependencies are installed");
+    return;
+  }
+  say("  Installing Laravel dependencies (composer install)...");
+  const result = run(["composer", "install", "--no-interaction"]);
+  if (result.code !== 0) {
+    throw new FriendlyError(`Running composer install failed.\n\n${result.out}`);
+  }
+  fixed("Laravel dependencies installed");
 }
 
 function checkPackagesAndBuild(): void {
@@ -118,7 +114,7 @@ function checkPackagesAndBuild(): void {
     say("  Installing website packages (needs internet, takes a minute)...");
     const result = run(["bun", "install"]);
     if (result.code !== 0) {
-      throw new FriendlyError(`Installing the website packages failed. Check your internet connection and try again.\n\n${result.out}`);
+      throw new FriendlyError(`Installing the website packages failed.\n\n${result.out}`);
     }
     fixed("website packages installed");
   } else {
@@ -137,7 +133,7 @@ function checkPackagesAndBuild(): void {
   }
 
   const built = join(root, "public", "assets", "main.js");
-  const newestSource = Math.max(...["src/ts", "src/css", "package.json"].map((p) => newestMtime(join(root, p))));
+  const newestSource = Math.max(...["resources/ts", "resources/css", "package.json"].map((p) => newestMtime(join(root, p))));
   if (!existsSync(built) || statSync(built).mtimeMs < newestSource) {
     say("  Building the website files...");
     const result = run(["bun", "run", "build"]);
@@ -153,23 +149,50 @@ function checkStorage(): void {
   try {
     mkdirSync(dir, { recursive: true });
     accessSync(dir, constants.W_OK);
-    ok("orders can be saved");
+    ok("storage is writable");
   } catch {
-    throw new FriendlyError(
-      `The shop can't save orders because it isn't allowed to write to:\n${dir}\nMove the whole shop folder into your Documents folder and try again.`,
-    );
+    throw new FriendlyError(`Cannot write to storage directory: ${dir}`);
   }
 }
 
 export function ensureEnv(): { adminPassword: string; created: boolean } {
   const file = join(root, ".env");
+  const example = join(root, ".env.example");
+  if (!existsSync(file) && existsSync(example)) {
+    copyFileSync(example, file);
+  }
   let text = existsSync(file) ? readFileSync(file, "utf8") : "";
   const match = text.match(/^\s*ADMIN_PASSWORD\s*=\s*(.+?)\s*$/m);
-  if (match) return { adminPassword: match[1].replace(/^["']|["']$/g, ""), created: false };
-  const password = randomBytes(6).toString("hex");
-  text += `${text && !text.endsWith("\n") ? "\n" : ""}# Password for the shop admin page (/admin). Change it any time, then restart the shop.\nADMIN_PASSWORD=${password}\n`;
-  writeFileSync(file, text);
-  return { adminPassword: password, created: true };
+  let adminPassword = match ? match[1].replace(/^["']|["']$/g, "") : "";
+  let created = false;
+  if (!adminPassword) {
+    adminPassword = randomBytes(6).toString("hex");
+    text += `${text && !text.endsWith("\n") ? "\n" : ""}ADMIN_PASSWORD=${adminPassword}\n`;
+    writeFileSync(file, text);
+    created = true;
+  }
+
+  if (!/^\s*APP_KEY\s*=\s*base64:/m.test(text)) {
+    const keyRes = run(["php", "artisan", "key:generate", "--force"]);
+    if (keyRes.code !== 0) {
+      throw new FriendlyError(`Failed to generate APP_KEY.\n\n${keyRes.out}`);
+    }
+    fixed("generated APP_KEY");
+  }
+
+  return { adminPassword, created };
+}
+
+function checkDatabase(): void {
+  const sqliteFile = join(root, "database", "database.sqlite");
+  if (!existsSync(sqliteFile)) {
+    writeFileSync(sqliteFile, "");
+  }
+  const migrate = run(["php", "artisan", "migrate", "--seed", "--force"]);
+  if (migrate.code !== 0) {
+    throw new FriendlyError(`Database migration failed.\n\n${migrate.out}`);
+  }
+  ok("database migrated and seeded");
 }
 
 export async function runDoctor(): Promise<{ adminPassword: string }> {
@@ -179,13 +202,15 @@ export async function runDoctor(): Promise<{ adminPassword: string }> {
     say(`  PHP is missing: ${missing.join(", ")}. Fixing that now...`);
     fixPhpIni(missing);
   } else {
-    ok("PHP has everything the shop needs");
+    ok("PHP has everything Laravel needs");
   }
+  checkComposer();
   checkPackagesAndBuild();
   checkStorage();
   const env = ensureEnv();
   if (env.created) fixed("created your admin password");
   else ok("admin password is set");
+  checkDatabase();
   say("\nAll good.\n");
   return { adminPassword: env.adminPassword };
 }

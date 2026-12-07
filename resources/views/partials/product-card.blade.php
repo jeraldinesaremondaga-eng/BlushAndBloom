@@ -1,0 +1,18 @@
+<article class="card tone-{{ $product->category }}" data-group="{{ category_group($product->category) }}" data-name="{{ strtolower($product->name . ' ' . category_label($product->category)) }}" data-price="{{ (int) $product->price_cents }}" data-index="{{ (int) ($index ?? 0) }}">
+    <a class="card__media art" href="{{ route('shop.show', ['slug' => $product->slug]) }}" tabindex="-1" aria-hidden="true">
+        @include('partials.product-art', ['category' => $product->category])
+        <img src="{{ $product->image_url }}" alt="" loading="lazy" onerror="this.remove()">
+    </a>
+    <div class="card__body">
+        <p class="card__type">{{ category_label($product->category) }}</p>
+        <h3 class="card__name"><a href="{{ route('shop.show', ['slug' => $product->slug]) }}">{{ $product->name }}</a></h3>
+        <p class="card__desc">{{ $product->description }}</p>
+        <form class="card__foot" method="post" action="{{ route('cart.add') }}" data-add-form>
+            @csrf
+            <input type="hidden" name="product_id" value="{{ (int) $product->id }}">
+            <input type="hidden" name="quantity" value="1">
+            <span class="price">{{ money((int) $product->price_cents) }}</span>
+            <button class="btn btn-bloom btn-sm" type="submit">Add to bag</button>
+        </form>
+    </div>
+</article>

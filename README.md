@@ -1,23 +1,41 @@
 # Blush and Bloom
 
-PHP 8.1+ with the `pdo_sqlite` extension, plus Bun for the frontend build.
+Laravel 13 storefront with Bun frontend bundling, configured for one-click Vercel deployment.
 
-```
+## Local Development
+
+Requirements: PHP 8.3+ (`pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`), Composer, and Bun.
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
 bun install
-bun run build
-ADMIN_PASSWORD=choose-a-password bun run serve
+bun run vercel-build
+php artisan serve
 ```
 
-Open http://localhost:8000. The admin page is at /admin (any username, the password above; defaults to `bloom` when unset).
+Or run `bun run start` to check everything, watch assets, and start Laravel together.
 
-The SQLite file is created in `storage/` on first request. Bootstrap, GSAP and the fonts are bundled from `node_modules` into `public/assets/main.css` and `main.js`.
+Open `http://localhost:8000`. The admin dashboard is at `/admin` (any username, password from `ADMIN_PASSWORD` in `.env`, defaults to `bloom`).
 
-Run `bun run start` to watch assets and serve PHP together; it opens the browser for you.
+## Deploying to Vercel
 
-If you see `could not find driver`, enable `extension=pdo_sqlite` and `extension=sqlite3` in php.ini (`php --ini` shows its location; on Windows also set `extension_dir = "ext"`), then restart.
+Import this repository directly into Vercel and click **Deploy** — it works out of the box with zero required configuration:
 
-## Changing things
+- `vercel.json` configures `vercel-php@0.9.0` (PHP 8.5), builds frontend assets & country flags into `public/`, and routes static files via CDN and all application routes to `api/index.php`.
+- `bootstrap/app.php` automatically configures `/tmp` caches/views, cookie sessions, a project-scoped fallback `APP_KEY` if unset, and auto-migrates/seeds the database on cold start.
 
-- **Products** (names, prices, descriptions, photos): edit `database/seed.sql` and restart the shop. Photos are web addresses, so any image link works.
-- **Shop settings** (email, hours, shipping prices, free-shipping amount, sections): edit `src/config.php`.
-- **Admin page**: go to `/admin` (for example http://localhost:8000/admin). Any username, and the password is in the `.env` file. There is no link to it on the public site.
+### Recommended Vercel Environment Variables (Production)
+
+| Variable | Description |
+| --- | --- |
+| `APP_KEY` | Generate with `php artisan key:generate --show` |
+| `ADMIN_PASSWORD` | Password for `/admin` (defaults to `bloom`) |
+| `DATABASE_URL` | Optional PostgreSQL URL (Neon, Supabase, Vercel Postgres) for persistent orders/messages across serverless cold starts. When omitted, falls back automatically to ephemeral `/tmp/database.sqlite`. |
+
+## Customization
+
+- **Products**: edit `database/seeders/ProductSeeder.php` and run `php artisan db:seed --class=ProductSeeder`.
+- **Store settings**: edit `config/shop.php`.
