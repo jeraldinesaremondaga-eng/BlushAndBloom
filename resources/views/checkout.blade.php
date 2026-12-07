@@ -212,7 +212,7 @@
                     $cardCvcError = $errors->first('card_cvc');
                     $showCard = $paymentChoice === 'card';
                 @endphp
-                <div class="card-panel" data-card-panel@if (! $showCard) hidden @endif>
+                <div class="card-panel" data-card-panel @if (! $showCard) hidden @endif>
                     <div class="card-panel__head">
                         <span class="card-panel__title">Card details</span>
                         <div class="card-brands" aria-hidden="true" data-card-brands>
