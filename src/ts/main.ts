@@ -4,6 +4,7 @@ import "@fontsource/hanken-grotesk/latin-600.css";
 import "@fontsource/hanken-grotesk/latin-700.css";
 import "../css/theme.css";
 
+import { initAdmin } from "./admin";
 import { initCart } from "./cart";
 import { initCheckout } from "./checkout";
 import { initCurrency } from "./currency";
@@ -19,3 +20,4 @@ initCart();
 initHero();
 initShop();
 initCheckout();
+initAdmin();

@@ -1057,6 +1057,73 @@ function setupCheckoutForm(form: HTMLFormElement): void {
     }
   })();
 
+  // --- Realistic order processing progress overlay ---
+  const PAYMENT_STAGE_COPY: Record<string, string> = {
+    gcash: "Connecting to GCash wallet…",
+    maya: "Authorizing payment with Maya…",
+    paypal: "Confirming PayPal authorization…",
+    gpay: "Verifying Google Pay token…",
+    apple_pay: "Verifying Apple Pay token…",
+    card: "Authorizing card securely…",
+    cod: "Confirming Cash on Delivery booking…",
+  };
+
+  async function runOrderProcessing(): Promise<void> {
+    const overlay = document.querySelector<HTMLElement>("[data-processing-overlay]");
+    if (!overlay) return;
+
+    const bar = overlay.querySelector<HTMLElement>("[data-proc-bar]");
+    const sub = overlay.querySelector<HTMLElement>("[data-proc-sub]");
+    const heading = overlay.querySelector<HTMLElement>("[data-proc-heading]");
+    const payLabel = overlay.querySelector<HTMLElement>("[data-proc-pay-label]");
+    const shipLabel = overlay.querySelector<HTMLElement>("[data-proc-ship-label]");
+    const stepEls = Array.from(overlay.querySelectorAll<HTMLLIElement>("[data-proc-step]"));
+
+    const chosenPay = form.querySelector<HTMLInputElement>('input[name="payment"]:checked')?.value ?? "card";
+    const chosenShip = form.querySelector<HTMLInputElement>('input[name="delivery"]:checked')?.dataset.label ?? "Standard";
+    const city = cityInput?.value.trim() || "your city";
+    const country = countryInput?.value.trim() || "";
+    const dest = country ? `${city}, ${country}` : city;
+
+    if (payLabel) payLabel.textContent = PAYMENT_STAGE_COPY[chosenPay] ?? "Authorizing payment method…";
+    if (shipLabel) shipLabel.textContent = `Scheduling ${chosenShip} delivery to ${dest}…`;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, reduced ? Math.min(ms, 180) : ms));
+
+    const stages = [
+      { pct: 24, delay: 650, sub: "Checking your contact info and shipping address…" },
+      { pct: 56, delay: 900, sub: PAYMENT_STAGE_COPY[chosenPay] ?? "Authorizing your selected payment…" },
+      { pct: 84, delay: 800, sub: `Reserving ${chosenShip.toLowerCase()} courier pickup for ${dest}…` },
+      { pct: 100, delay: 600, sub: "Almost done — preparing your order confirmation…" },
+    ];
+
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add("is-visible"));
+
+    for (let i = 0; i < stages.length; i++) {
+      stepEls.forEach((el, idx) => {
+        el.classList.toggle("is-done", idx < i);
+        el.classList.toggle("is-active", idx === i);
+        const icon = el.querySelector<HTMLElement>(".proc-step__icon");
+        if (icon) icon.textContent = idx < i ? "✓" : String(idx + 1);
+      });
+      if (sub) sub.textContent = stages[i].sub;
+      if (bar) bar.style.width = `${stages[i].pct}%`;
+      await wait(stages[i].delay);
+    }
+
+    stepEls.forEach((el) => {
+      el.classList.remove("is-active");
+      el.classList.add("is-done");
+      const icon = el.querySelector<HTMLElement>(".proc-step__icon");
+      if (icon) icon.textContent = "✓";
+    });
+    if (heading) heading.textContent = "Order confirmed!";
+    if (sub) sub.textContent = "Taking you to your receipt and tracking details…";
+    await wait(380);
+  }
+
   // --- Form submit validation ---
   let submitting = false;
   form.addEventListener("submit", async (ev) => {
@@ -1083,7 +1150,11 @@ function setupCheckoutForm(form: HTMLFormElement): void {
     remember(form);
     submitting = true;
     const submitBtn = form.querySelector<HTMLButtonElement>("[data-submit]");
-    if (submitBtn) submitBtn.disabled = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing order…";
+    }
+    await runOrderProcessing();
     form.submit();
   });
 

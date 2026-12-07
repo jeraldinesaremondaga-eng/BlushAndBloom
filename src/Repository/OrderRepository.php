@@ -86,6 +86,49 @@ final class OrderRepository extends Repository
         $this->run('UPDATE orders SET status = :status WHERE id = :id', ['status' => $status->value, 'id' => $id]);
     }
 
+    public function updateFulfillment(
+        int $id,
+        OrderStatus $status,
+        string $carrier,
+        string $trackingNumber,
+        string $adminNote,
+    ): void {
+        $this->run(
+            'UPDATE orders
+             SET status = :status,
+                 tracking_carrier = :carrier,
+                 tracking_number = :tracking,
+                 admin_note = :note
+             WHERE id = :id',
+            [
+                'status' => $status->value,
+                'carrier' => trim($carrier),
+                'tracking' => trim($trackingNumber),
+                'note' => trim($adminNote),
+                'id' => $id,
+            ],
+        );
+    }
+
+    /** Accountless lookup: accepts "BB-00001" or "1" paired with the customer's email. */
+    public function findByReferenceAndEmail(string $orderRef, string $email): ?array
+    {
+        $cleaned = preg_replace('/^BB-?/i', '', trim($orderRef)) ?? '';
+        if ($cleaned === '' || !ctype_digit($cleaned)) {
+            return null;
+        }
+        $id = (int) $cleaned;
+        $order = $this->run(
+            'SELECT * FROM orders WHERE id = :id AND LOWER(customer_email) = LOWER(:email) LIMIT 1',
+            ['id' => $id, 'email' => trim($email)],
+        )->fetch();
+        if (!$order) {
+            return null;
+        }
+        $order['items'] = $this->itemsFor([$id])[$id] ?? [];
+        return $order;
+    }
+
     public function delete(int $id): void
     {
         $this->run('DELETE FROM orders WHERE id = :id', ['id' => $id]);

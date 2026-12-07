@@ -23,7 +23,7 @@ final class Database
 
         $hadOldOrders = $this->setAsideOldOrders();
         $this->pdo->exec((string) file_get_contents($schemaPath));
-        $this->ensureOrderColumns();
+        $this->ensureColumns();
         $this->pdo->exec((string) file_get_contents(dirname($schemaPath) . '/seed.sql'));
         if ($hadOldOrders) {
             $this->copyOldOrders();
@@ -62,14 +62,34 @@ final class Database
         $this->pdo->commit();
     }
 
-    private function ensureOrderColumns(): void
+    private function ensureColumns(): void
     {
-        $columns = array_column($this->pdo->query('PRAGMA table_info(orders)')->fetchAll(), 'name');
-        if (!in_array('currency_code', $columns, true)) {
-            $this->pdo->exec("ALTER TABLE orders ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'USD'");
+        $orderCols = array_column($this->pdo->query('PRAGMA table_info(orders)')->fetchAll(), 'name');
+        $orderAdditions = [
+            'currency_code' => "TEXT NOT NULL DEFAULT 'USD'",
+            'exchange_rate' => 'REAL NOT NULL DEFAULT 1.0',
+            'tracking_carrier' => "TEXT NOT NULL DEFAULT ''",
+            'tracking_number' => "TEXT NOT NULL DEFAULT ''",
+            'admin_note' => "TEXT NOT NULL DEFAULT ''",
+        ];
+        foreach ($orderAdditions as $col => $def) {
+            if (!in_array($col, $orderCols, true)) {
+                $this->pdo->exec("ALTER TABLE orders ADD COLUMN {$col} {$def}");
+            }
         }
-        if (!in_array('exchange_rate', $columns, true)) {
-            $this->pdo->exec('ALTER TABLE orders ADD COLUMN exchange_rate REAL NOT NULL DEFAULT 1.0');
+
+        $msgCols = array_column($this->pdo->query('PRAGMA table_info(messages)')->fetchAll(), 'name');
+        $msgAdditions = [
+            'topic' => "TEXT NOT NULL DEFAULT 'general'",
+            'order_ref' => "TEXT NOT NULL DEFAULT ''",
+            'status' => "TEXT NOT NULL DEFAULT 'open'",
+            'admin_reply' => "TEXT NOT NULL DEFAULT ''",
+            'replied_at' => "TEXT NOT NULL DEFAULT ''",
+        ];
+        foreach ($msgAdditions as $col => $def) {
+            if (!in_array($col, $msgCols, true)) {
+                $this->pdo->exec("ALTER TABLE messages ADD COLUMN {$col} {$def}");
+            }
         }
     }
 }

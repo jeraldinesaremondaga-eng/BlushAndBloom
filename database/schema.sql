@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS orders (
     currency_code TEXT NOT NULL DEFAULT 'USD',
     exchange_rate REAL NOT NULL DEFAULT 1.0,
     status TEXT NOT NULL DEFAULT 'pending',
+    tracking_carrier TEXT NOT NULL DEFAULT '',
+    tracking_number TEXT NOT NULL DEFAULT '',
+    admin_note TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -41,6 +44,17 @@ CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     email TEXT NOT NULL,
+    topic TEXT NOT NULL DEFAULT 'general',
+    order_ref TEXT NOT NULL DEFAULT '',
     body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    admin_reply TEXT NOT NULL DEFAULT '',
+    replied_at TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

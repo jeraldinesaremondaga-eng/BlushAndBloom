@@ -191,7 +191,7 @@ $initialPhoneIso = strtolower(App\Currency::current()['country_code'] ?: 'ph');
                                 <span class="option__note"><?= e($option['note']) ?></span>
                             </span>
                             <?php if (!empty($option['icon'])): ?>
-                                <span class="option__logo" aria-hidden="true">
+                                <span class="option__logo<?= !empty($option['dark_logo']) ? ' option__logo--dark' : '' ?>" aria-hidden="true">
                                     <img src="<?= e($option['icon']) ?>" alt="" loading="lazy">
                                 </span>
                             <?php endif; ?>
@@ -233,3 +233,35 @@ $initialPhoneIso = strtolower(App\Currency::current()['country_code'] ?: 'ph');
         </aside>
     </div>
 </section>
+
+<div class="proc-overlay" data-processing-overlay hidden role="dialog" aria-modal="true" aria-labelledby="procTitle" aria-live="polite">
+    <div class="proc-card">
+        <div class="proc-card__mark" aria-hidden="true">
+            <span class="proc-spinner"></span>
+            <?php $this->partial('bloom-mark', ['class' => 'proc-bloom']) ?>
+        </div>
+        <h2 id="procTitle" class="proc-card__title" data-proc-heading>Processing your order</h2>
+        <p class="proc-card__sub" data-proc-sub>Please keep this window open while we confirm everything.</p>
+        <div class="proc-bar" aria-hidden="true">
+            <span class="proc-bar__fill" data-proc-bar></span>
+        </div>
+        <ol class="proc-steps" data-proc-steps>
+            <li data-proc-step="0">
+                <span class="proc-step__icon" aria-hidden="true">1</span>
+                <span class="proc-step__text">Validating contact &amp; delivery details</span>
+            </li>
+            <li data-proc-step="1">
+                <span class="proc-step__icon" aria-hidden="true">2</span>
+                <span class="proc-step__text" data-proc-pay-label>Authorizing payment method</span>
+            </li>
+            <li data-proc-step="2">
+                <span class="proc-step__icon" aria-hidden="true">3</span>
+                <span class="proc-step__text" data-proc-ship-label>Scheduling delivery dispatch</span>
+            </li>
+            <li data-proc-step="3">
+                <span class="proc-step__icon" aria-hidden="true">4</span>
+                <span class="proc-step__text">Generating order &amp; tracking number</span>
+            </li>
+        </ol>
+    </div>
+</div>

@@ -53,6 +53,9 @@ $orderRate = isset($order['exchange_rate']) && (float) $order['exchange_rate'] >
             </div>
         </div>
 
-        <a class="btn btn-bloom btn-lg" href="/shop">Keep shopping</a>
+        <div class="confirmed__actions">
+            <a class="btn btn-bloom btn-lg" href="/shop">Keep shopping</a>
+            <a class="btn btn-quiet btn-lg" href="/track?order=<?= e(rawurlencode(order_number((int) $order['id']))) ?>&amp;email=<?= e(rawurlencode((string) $order['customer_email'])) ?>">Track this order</a>
+        </div>
     </div>
 </section>

@@ -33,15 +33,17 @@ $adminGuard = new App\AdminGuard(getenv('ADMIN_PASSWORD') ?: 'bloom');
 $products = new App\Repository\ProductRepository($pdo);
 $orders = new App\Repository\OrderRepository($pdo);
 $messages = new App\Repository\MessageRepository($pdo);
+$settings = new App\Repository\SettingsRepository($pdo);
 $cart = new App\Cart($products);
 $view = new App\View($root . '/views', $flash, $csrf, $cart);
 
 $shopController = new App\Controller\ShopController($view, $products);
 $cartController = new App\Controller\CartController($cart, $products, $flash);
-$checkoutController = new App\Controller\CheckoutController($view, $cart, $orders, $flash, $locations);
+$checkoutController = new App\Controller\CheckoutController($view, $cart, $orders, $flash, $locations, $settings);
 $locationController = new App\Controller\LocationController($locations);
-$contactController = new App\Controller\ContactController($view, $messages, $flash);
-$adminController = new App\Controller\AdminController($view, $orders, $messages, $flash);
+$trackController = new App\Controller\TrackController($view, $orders, $settings);
+$contactController = new App\Controller\ContactController($view, $messages, $flash, $settings);
+$adminController = new App\Controller\AdminController($view, $orders, $messages, $settings, $flash);
 
 $router = new App\Router(static function () use ($view): void {
     http_response_code(404);
@@ -87,11 +89,19 @@ $router->add('POST', '/currency', static function (): void {
     back('/shop');
 });
 $router->add('GET', '/order/confirmed', [$checkoutController, 'confirmed']);
+$router->add('GET', '/track', [$trackController, 'show']);
+$router->add('POST', '/track', [$trackController, 'lookup']);
 $router->add('GET', '/contact', [$contactController, 'show']);
 $router->add('POST', '/contact', [$contactController, 'send']);
 $router->add('GET', '/admin', [$adminController, 'index']);
 $router->add('POST', '/admin/orders/status', [$adminController, 'updateOrder']);
 $router->add('POST', '/admin/orders/delete', [$adminController, 'deleteOrder']);
+$router->add('GET', '/admin/orders/{id}/slip', [$adminController, 'packingSlip']);
+$router->add('POST', '/admin/messages/reply', [$adminController, 'replyMessage']);
 $router->add('POST', '/admin/messages/delete', [$adminController, 'deleteMessage']);
+$router->add('POST', '/admin/integrations', [$adminController, 'saveIntegrations']);
+$router->add('POST', '/admin/integrations/test-webhook', [$adminController, 'testWebhook']);
+$router->add('GET', '/admin/export/orders.csv', [$adminController, 'exportOrdersCsv']);
+$router->add('GET', '/admin/export/customers.csv', [$adminController, 'exportCustomersCsv']);
 
 $router->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);

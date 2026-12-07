@@ -9,8 +9,10 @@ use App\Flash;
 use App\Form;
 use App\Locations;
 use App\Repository\OrderRepository;
+use App\Repository\SettingsRepository;
 use App\Shipping;
 use App\View;
+use App\Webhook;
 
 final class CheckoutController
 {
@@ -20,6 +22,7 @@ final class CheckoutController
         private OrderRepository $orders,
         private Flash $flash,
         private Locations $locations,
+        private SettingsRepository $settings,
     ) {
     }
 
@@ -104,7 +107,16 @@ final class CheckoutController
         }
 
         $subtotal = array_sum(array_column($lines, 'total_cents'));
-        $orderId = $this->orders->create($customer, $lines, $delivery, Shipping::quote($delivery, $subtotal), $payment);
+        $shippingCents = Shipping::quote($delivery, $subtotal);
+        $orderId = $this->orders->create($customer, $lines, $delivery, $shippingCents, $payment);
+
+        Webhook::notify($this->settings, 'order.created', 'New order ' . order_number($orderId), [
+            'Customer' => "{$customer['name']} ({$customer['email']})",
+            'Phone' => $customer['phone'],
+            'Location' => "{$customer['city']}, {$customer['country']}",
+            'Payment' => (string) config("payment.{$payment}.label", $payment),
+            'Total' => money($subtotal + $shippingCents),
+        ]);
 
         $this->cart->clear();
         $_SESSION['last_order'] = $orderId;

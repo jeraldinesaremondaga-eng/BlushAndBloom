@@ -54,13 +54,29 @@ $faq = [
                     <a class="btn btn-ink" href="/shop">Back to the shop</a>
                 </div>
             <?php else: ?>
+                <?php
+                $topics = $topics ?? App\Controller\ContactController::TOPICS;
+                $prefill = $prefill ?? [];
+                $chosenTopic = $this->old('topic', ($prefill['topic'] ?? '') !== '' ? $prefill['topic'] : 'general');
+                $topicError = $this->error('topic');
+                ?>
                 <h2 class="panel__title">Write to us</h2>
-                <form method="post" action="/contact" class="fields fields--one" data-contact>
+                <form method="post" action="/contact" class="fields" data-contact>
                     <?= $this->csrfField() ?>
-                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name', 'maxlength' => 80]) ?>
-                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email', 'maxlength' => 120]) ?>
-                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'message', 'label' => 'Message', 'type' => 'textarea', 'rows' => 6, 'maxlength' => 1000, 'counter' => true]) ?>
-                    <div><button class="btn btn-bloom btn-lg" type="submit" data-submit>Send message</button></div>
+                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name', 'maxlength' => 80, 'default' => (string) ($prefill['name'] ?? '')]) ?>
+                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email', 'maxlength' => 120, 'default' => (string) ($prefill['email'] ?? '')]) ?>
+                    <div class="field<?= $topicError ? ' has-error' : '' ?>">
+                        <label for="ct-topic">Topic</label>
+                        <select id="ct-topic" name="topic" required>
+                            <?php foreach ($topics as $key => $label): ?>
+                                <option value="<?= e($key) ?>"<?= $chosenTopic === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if ($topicError): ?><p class="field__error"><?= e($topicError) ?></p><?php endif; ?>
+                    </div>
+                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'order_ref', 'label' => 'Order number', 'required' => false, 'maxlength' => 30, 'placeholder' => 'e.g. BB-00001', 'default' => (string) ($prefill['order_ref'] ?? '')]) ?>
+                    <?php $this->partial('field', ['prefix' => 'ct', 'name' => 'message', 'label' => 'Message', 'type' => 'textarea', 'rows' => 6, 'maxlength' => 1000, 'counter' => true, 'span' => 'field--full']) ?>
+                    <div class="field--full"><button class="btn btn-bloom btn-lg" type="submit" data-submit>Send message</button></div>
                 </form>
             <?php endif; ?>
         </div>

@@ -49,6 +49,12 @@ return [
             'note' => 'Pay quickly using your GCash wallet.',
             'icon' => '/images/payment/gcash.svg',
         ],
+        'maya' => [
+            'label' => 'Maya',
+            'note' => 'Pay fast and securely with your Maya wallet.',
+            'icon' => '/images/payment/maya.svg',
+            'dark_logo' => true,
+        ],
         'paypal' => [
             'label' => 'PayPal',
             'note' => 'Check out safely with your PayPal account.',

@@ -1,6 +1,7 @@
 <?php
 $path = rtrim((string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH), '/') ?: '/';
 $onShop = str_starts_with($path, '/shop');
+$onTrack = $path === '/track';
 $onContact = $path === '/contact';
 $freeOver = (int) config('free_shipping_over_cents', 0);
 $activeCurrency = App\Currency::current();
@@ -51,6 +52,7 @@ $bodyClass = 'page-' . (trim(preg_replace('#[^a-z0-9]+#', '-', $path) ?? '', '-'
 
         <nav class="primary-nav" aria-label="Main">
             <a href="/shop"<?= $onShop ? ' aria-current="page"' : '' ?>>Shop</a>
+            <a href="/track"<?= $onTrack ? ' aria-current="page"' : '' ?>>Track</a>
             <a href="/contact"<?= $onContact ? ' aria-current="page"' : '' ?>>Contact</a>
         </nav>
 
@@ -112,6 +114,7 @@ $bodyClass = 'page-' . (trim(preg_replace('#[^a-z0-9]+#', '-', $path) ?? '', '-'
     <nav class="offcanvas-body menu__links" aria-label="Menu">
         <a href="/">Home</a>
         <a href="/shop">Shop</a>
+        <a href="/track">Track</a>
         <a href="/contact">Contact</a>
     </nav>
 </div>
@@ -159,6 +162,7 @@ $bodyClass = 'page-' . (trim(preg_replace('#[^a-z0-9]+#', '-', $path) ?? '', '-'
         </nav>
         <nav class="footer__col" aria-label="Help">
             <h2>Help</h2>
+            <a href="/track">Track your order</a>
             <a href="/contact">Contact us</a>
             <a href="/contact#faq">Shipping and payment</a>
         </nav>
