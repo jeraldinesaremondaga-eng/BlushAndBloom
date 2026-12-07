@@ -23,6 +23,7 @@ final class Database
 
         $hadOldOrders = $this->setAsideOldOrders();
         $this->pdo->exec((string) file_get_contents($schemaPath));
+        $this->ensureOrderColumns();
         $this->pdo->exec((string) file_get_contents(dirname($schemaPath) . '/seed.sql'));
         if ($hadOldOrders) {
             $this->copyOldOrders();
@@ -59,5 +60,16 @@ final class Database
         );
         $this->pdo->exec('DROP TABLE orders_old');
         $this->pdo->commit();
+    }
+
+    private function ensureOrderColumns(): void
+    {
+        $columns = array_column($this->pdo->query('PRAGMA table_info(orders)')->fetchAll(), 'name');
+        if (!in_array('currency_code', $columns, true)) {
+            $this->pdo->exec("ALTER TABLE orders ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'USD'");
+        }
+        if (!in_array('exchange_rate', $columns, true)) {
+            $this->pdo->exec('ALTER TABLE orders ADD COLUMN exchange_rate REAL NOT NULL DEFAULT 1.0');
+        }
     }
 }

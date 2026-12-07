@@ -26,11 +26,15 @@ $optionLabel = static fn (string $group, string $key): string => (string) config
         <?php endif; ?>
 
         <?php foreach ($orders as $order): ?>
+            <?php
+            $ordCur = (string) ($order['currency_code'] ?? 'USD');
+            $ordRate = isset($order['exchange_rate']) && (float) $order['exchange_rate'] > 0 ? (float) $order['exchange_rate'] : null;
+            ?>
             <details class="order"<?= $order['status'] === 'pending' ? ' open' : '' ?>>
                 <summary>
                     <span class="order__no"><?= e(order_number((int) $order['id'])) ?></span>
                     <span class="order__who"><?= e($order['customer_name']) ?></span>
-                    <span class="order__total"><?= e(money((int) $order['total_cents'])) ?></span>
+                    <span class="order__total"><?= e(money((int) $order['total_cents'], $ordCur, $ordRate)) ?></span>
                     <span class="badge badge--<?= e($order['status']) ?>"><?= e(ucfirst($order['status'])) ?></span>
                 </summary>
                 <div class="order__body">
@@ -39,10 +43,10 @@ $optionLabel = static fn (string $group, string $key): string => (string) config
                             <h3>Items</h3>
                             <ul role="list">
                                 <?php foreach ($order['items'] as $item): ?>
-                                    <li><?= (int) $item['quantity'] ?> &times; <?= e($item['product_name']) ?> <span class="muted">(<?= e(money((int) $item['unit_price_cents'])) ?> each)</span></li>
+                                    <li><?= (int) $item['quantity'] ?> &times; <?= e($item['product_name']) ?> <span class="muted">(<?= e(money((int) $item['unit_price_cents'], $ordCur, $ordRate)) ?> each)</span></li>
                                 <?php endforeach; ?>
                             </ul>
-                            <p class="muted">Subtotal <?= e(money((int) $order['subtotal_cents'])) ?>, shipping <?= e(money((int) $order['shipping_cents'])) ?></p>
+                            <p class="muted">Subtotal <?= e(money((int) $order['subtotal_cents'], $ordCur, $ordRate)) ?>, shipping <?= e(money((int) $order['shipping_cents'], $ordCur, $ordRate)) ?></p>
                         </div>
                         <div>
                             <h3>Customer</h3>

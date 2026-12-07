@@ -7,6 +7,7 @@ $type = $type ?? 'text';
 $attrs = 'id="' . e($id) . '" name="' . e($name) . '"'
     . ($required ? ' required' : '')
     . (isset($autocomplete) ? ' autocomplete="' . e($autocomplete) . '"' : '')
+    . (isset($placeholder) ? ' placeholder="' . e($placeholder) . '"' : '')
     . (isset($maxlength) ? ' maxlength="' . (int) $maxlength . '"' : '')
     . ($error ? ' aria-invalid="true" aria-describedby="' . e($id) . '-error"' : '');
 ?>

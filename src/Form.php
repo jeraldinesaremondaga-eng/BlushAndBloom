@@ -27,9 +27,35 @@ final class Form
     {
         $value = trim((string) ($this->input[$key] ?? ''));
         if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
-            $this->errors[$key] = "{$label} must be a valid address, like name@example.com.";
+            $this->errors[$key] = "{$label} must be a valid address, like name@gmail.com.";
         }
         return $value;
+    }
+
+    public function phone(string $key, string $label = 'Phone'): string
+    {
+        $value = trim((string) ($this->input[$key] ?? ''));
+        if ($value === '') {
+            $this->errors[$key] = "{$label} is required.";
+            return $value;
+        }
+        if (mb_strlen($value) > 30) {
+            $this->errors[$key] = "{$label} must be 30 characters or fewer.";
+            return $value;
+        }
+        $digits = preg_replace('/\D+/', '', $value) ?? '';
+        // Must contain only valid phone characters and 7-15 digits (ITU-T E.164)
+        if (preg_match('/^\+?[\d\s().-]+$/', $value) !== 1 || strlen($digits) < 7 || strlen($digits) > 15) {
+            $this->errors[$key] = "Enter a valid {$label} number with country code (for example +63 917 123 4567).";
+        }
+        return $value;
+    }
+
+    public function addError(string $key, string $message): void
+    {
+        if (!isset($this->errors[$key])) {
+            $this->errors[$key] = $message;
+        }
     }
 
     public function integer(string $key, string $label, int $min, int $max): int

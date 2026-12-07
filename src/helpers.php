@@ -7,9 +7,9 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-function money(int $cents): string
+function money(int $cents, ?string $currencyCode = null, ?float $exchangeRate = null): string
 {
-    return '$' . number_format($cents / 100, 2);
+    return App\Currency::format($cents, $currencyCode, $exchangeRate);
 }
 
 function redirect(string $location): never

@@ -110,7 +110,11 @@ function newestMtime(path: string): number {
 }
 
 function checkPackagesAndBuild(): void {
-  if (!existsSync(join(root, "node_modules", "gsap"))) {
+  if (
+    !existsSync(join(root, "node_modules", "gsap")) ||
+    !existsSync(join(root, "node_modules", "libphonenumber-js")) ||
+    !existsSync(join(root, "node_modules", "flag-icons"))
+  ) {
     say("  Installing website packages (needs internet, takes a minute)...");
     const result = run(["bun", "install"]);
     if (result.code !== 0) {
@@ -119,6 +123,17 @@ function checkPackagesAndBuild(): void {
     fixed("website packages installed");
   } else {
     ok("website packages are installed");
+  }
+
+  const locationsDb = join(root, "database", "locations.sqlite");
+  const flagsDir = join(root, "public", "images", "flags");
+  if (!existsSync(locationsDb) || !existsSync(flagsDir)) {
+    say("  Building locations database and flags...");
+    const result = run(["bun", "run", "locations"]);
+    if (result.code !== 0) throw new FriendlyError(`Building the locations database failed.\n\n${result.out}`);
+    fixed("locations database and flags built");
+  } else {
+    ok("locations database is ready");
   }
 
   const built = join(root, "public", "assets", "main.js");

@@ -1,4 +1,7 @@
 node_modules
 public/assets
+public/images/flags
+database/locations.sqlite
 storage/*.sqlite
+storage/exchange-rates.json
 .env

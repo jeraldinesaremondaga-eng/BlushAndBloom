@@ -2,6 +2,8 @@
 $first = explode(' ', trim($order['customer_name']))[0] ?? '';
 $payment = config("payment.{$order['payment']}");
 $delivery = config("shipping.{$order['delivery']}");
+$orderCurrency = (string) ($order['currency_code'] ?? 'USD');
+$orderRate = isset($order['exchange_rate']) && (float) $order['exchange_rate'] > 0 ? (float) $order['exchange_rate'] : null;
 ?>
 <section class="section confirmed" data-clear-checkout>
     <div class="container confirmed__wrap">
@@ -24,7 +26,7 @@ $delivery = config("shipping.{$order['delivery']}");
                 <p class="address">
                     <?= e($order['customer_name']) ?><br>
                     <?= e($order['address']) ?><br>
-                    <?= e($order['city']) ?>, <?= e($order['postcode']) ?><br>
+                    <?= e($order['city']) ?><?= $order['postcode'] !== '' ? ', ' . e($order['postcode']) : '' ?><br>
                     <?= e($order['country']) ?>
                 </p>
             </div>
@@ -39,14 +41,14 @@ $delivery = config("shipping.{$order['delivery']}");
                                 <span class="thumb__qty" aria-hidden="true"><?= (int) $item['quantity'] ?></span>
                             </span>
                             <span class="summary__name"><?= e($item['product_name']) ?><span class="visually-hidden">, quantity <?= (int) $item['quantity'] ?></span></span>
-                            <span class="summary__price"><?= e(money((int) $item['unit_price_cents'] * (int) $item['quantity'])) ?></span>
+                            <span class="summary__price"><?= e(money((int) $item['unit_price_cents'] * (int) $item['quantity'], $orderCurrency, $orderRate)) ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
                 <dl class="totals">
-                    <div><dt>Subtotal</dt><dd><?= e(money((int) $order['subtotal_cents'])) ?></dd></div>
-                    <div><dt>Shipping</dt><dd><?= (int) $order['shipping_cents'] === 0 ? 'Free' : e(money((int) $order['shipping_cents'])) ?></dd></div>
-                    <div class="totals__grand"><dt>Total</dt><dd><?= e(money((int) $order['total_cents'])) ?></dd></div>
+                    <div><dt>Subtotal</dt><dd><?= e(money((int) $order['subtotal_cents'], $orderCurrency, $orderRate)) ?></dd></div>
+                    <div><dt>Shipping</dt><dd><?= (int) $order['shipping_cents'] === 0 ? 'Free' : e(money((int) $order['shipping_cents'], $orderCurrency, $orderRate)) ?></dd></div>
+                    <div class="totals__grand"><dt>Total</dt><dd><?= e(money((int) $order['total_cents'], $orderCurrency, $orderRate)) ?></dd></div>
                 </dl>
             </div>
         </div>

@@ -3,6 +3,9 @@ $path = rtrim((string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH)
 $onShop = str_starts_with($path, '/shop');
 $onContact = $path === '/contact';
 $freeOver = (int) config('free_shipping_over_cents', 0);
+$activeCurrency = App\Currency::current();
+$allCurrencies = (array) config('currencies', []);
+$currencyJson = json_encode($activeCurrency, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES);
 $cartJson = json_encode($this->cartState(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES);
 $bodyClass = 'page-' . (trim(preg_replace('#[^a-z0-9]+#', '-', $path) ?? '', '-') ?: 'home');
 ?>
@@ -51,10 +54,51 @@ $bodyClass = 'page-' . (trim(preg_replace('#[^a-z0-9]+#', '-', $path) ?? '', '-'
             <a href="/contact"<?= $onContact ? ' aria-current="page"' : '' ?>>Contact</a>
         </nav>
 
-        <a class="bag-btn" href="/checkout" data-bag-open aria-label="Open your bag">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg>
-            <span class="bag-btn__count" data-bag-count aria-hidden="true">0</span>
-        </a>
+        <div class="header-actions">
+            <form class="currency-menu" method="post" action="/currency" data-currency-menu>
+                <?= $this->csrfField() ?>
+                <input type="hidden" name="currency" value="<?= e($activeCurrency['code']) ?>" data-currency-value>
+                <button
+                    id="header-currency"
+                    class="currency-menu__btn"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-label="Display currency: <?= e($activeCurrency['code']) ?>"
+                    data-currency-trigger
+                >
+                    <span class="currency-menu__sym" aria-hidden="true"><?= e(trim($activeCurrency['symbol'])) ?></span>
+                    <span class="currency-menu__code"><?= e($activeCurrency['code']) ?></span>
+                    <svg class="currency-menu__chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <ul class="currency-menu__list" role="listbox" aria-label="Display currency" data-currency-list hidden>
+                    <?php foreach ($allCurrencies as $code => $meta): ?>
+                        <?php $isCurrent = $activeCurrency['code'] === $code; ?>
+                        <li role="option" aria-selected="<?= $isCurrent ? 'true' : 'false' ?>">
+                            <button
+                                type="button"
+                                class="currency-menu__opt<?= $isCurrent ? ' is-selected' : '' ?>"
+                                data-currency-option="<?= e($code) ?>"
+                            >
+                                <span class="currency-menu__opt-sym"><?= e(trim((string) $meta['symbol'])) ?></span>
+                                <span class="currency-menu__opt-body">
+                                    <span class="currency-menu__opt-code"><?= e($code) ?></span>
+                                    <span class="currency-menu__opt-name"><?= e((string) ($meta['name'] ?? $code)) ?></span>
+                                </span>
+                                <?php if ($isCurrent): ?>
+                                    <svg class="currency-menu__check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                                <?php endif; ?>
+                            </button>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </form>
+
+            <a class="bag-btn" href="/checkout" data-bag-open aria-label="Open your bag">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg>
+                <span class="bag-btn__count" data-bag-count aria-hidden="true">0</span>
+            </a>
+        </div>
     </div>
 </header>
 
@@ -134,6 +178,7 @@ $bodyClass = 'page-' . (trim(preg_replace('#[^a-z0-9]+#', '-', $path) ?? '', '-'
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg>
 </button>
 
+<script type="application/json" id="currency-state"><?= $currencyJson ?></script>
 <script type="application/json" id="cart-state"><?= $cartJson ?></script>
 <script src="<?= e(asset('main.js')) ?>" defer></script>
 </body>

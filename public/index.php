@@ -25,6 +25,7 @@ session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 session_start();
 
 $pdo = (new App\Database($root . '/storage/shop.sqlite', $root . '/database/schema.sql'))->pdo();
+$locations = new App\Locations($root . '/database/locations.sqlite');
 $flash = new App\Flash();
 $csrf = new App\Csrf();
 $adminGuard = new App\AdminGuard(getenv('ADMIN_PASSWORD') ?: 'bloom');
@@ -37,7 +38,8 @@ $view = new App\View($root . '/views', $flash, $csrf, $cart);
 
 $shopController = new App\Controller\ShopController($view, $products);
 $cartController = new App\Controller\CartController($cart, $products, $flash);
-$checkoutController = new App\Controller\CheckoutController($view, $cart, $orders, $flash);
+$checkoutController = new App\Controller\CheckoutController($view, $cart, $orders, $flash, $locations);
+$locationController = new App\Controller\LocationController($locations);
 $contactController = new App\Controller\ContactController($view, $messages, $flash);
 $adminController = new App\Controller\AdminController($view, $orders, $messages, $flash);
 
@@ -70,6 +72,20 @@ $router->add('POST', '/cart/add', [$cartController, 'add']);
 $router->add('POST', '/cart/set', [$cartController, 'set']);
 $router->add('GET', '/checkout', [$checkoutController, 'show']);
 $router->add('POST', '/checkout', [$checkoutController, 'place']);
+$router->add('GET', '/api/locations/countries', [$locationController, 'countries']);
+$router->add('GET', '/api/locations/cities', [$locationController, 'cities']);
+$router->add('POST', '/currency', static function (): void {
+    $code = (string) ($_POST['currency'] ?? '');
+    if ($code !== '') {
+        App\Currency::set($code);
+    } elseif (!empty($_POST['country'])) {
+        App\Currency::setForCountry((string) $_POST['country'], (string) ($_POST['country_name'] ?? ''));
+    }
+    if (wants_json()) {
+        json_response(['currency' => App\Currency::current()]);
+    }
+    back('/shop');
+});
 $router->add('GET', '/order/confirmed', [$checkoutController, 'confirmed']);
 $router->add('GET', '/contact', [$contactController, 'show']);
 $router->add('POST', '/contact', [$contactController, 'send']);

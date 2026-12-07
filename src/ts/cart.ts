@@ -1,5 +1,6 @@
 import Offcanvas from "bootstrap/js/dist/offcanvas";
 import { gsap } from "gsap";
+import { formatMoney } from "./currency";
 import { prefersReducedMotion } from "./motion";
 import { toast } from "./ui";
 
@@ -24,7 +25,7 @@ interface CartState {
 const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? "";
 let state: CartState = JSON.parse(document.getElementById("cart-state")?.textContent ?? "null") ?? {
   count: 0,
-  subtotal: "$0.00",
+  subtotal: formatMoney(0),
   freeShipping: { enabled: false, threshold: "", remaining: "", reached: false, progress: 0 },
   lines: [],
 };

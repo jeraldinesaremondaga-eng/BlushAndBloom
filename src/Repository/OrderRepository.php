@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Currency;
 use App\OrderStatus;
 
 final class OrderRepository extends Repository
@@ -15,12 +16,13 @@ final class OrderRepository extends Repository
     public function create(array $customer, array $lines, string $delivery, int $shippingCents, string $payment): int
     {
         $subtotal = array_sum(array_column($lines, 'total_cents'));
+        $currency = Currency::current();
 
         $this->pdo->beginTransaction();
         try {
             $this->run(
-                'INSERT INTO orders (customer_name, customer_email, phone, address, city, postcode, country, delivery, payment, notes, subtotal_cents, shipping_cents, total_cents)
-                 VALUES (:name, :email, :phone, :address, :city, :postcode, :country, :delivery, :payment, :notes, :subtotal, :shipping, :total)',
+                'INSERT INTO orders (customer_name, customer_email, phone, address, city, postcode, country, delivery, payment, notes, subtotal_cents, shipping_cents, total_cents, currency_code, exchange_rate)
+                 VALUES (:name, :email, :phone, :address, :city, :postcode, :country, :delivery, :payment, :notes, :subtotal, :shipping, :total, :currency_code, :exchange_rate)',
                 [
                     'name' => $customer['name'],
                     'email' => $customer['email'],
@@ -35,6 +37,8 @@ final class OrderRepository extends Repository
                     'subtotal' => $subtotal,
                     'shipping' => $shippingCents,
                     'total' => $subtotal + $shippingCents,
+                    'currency_code' => $currency['code'],
+                    'exchange_rate' => $currency['rate'],
                 ],
             );
             $orderId = (int) $this->pdo->lastInsertId();

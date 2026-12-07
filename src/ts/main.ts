@@ -6,6 +6,7 @@ import "../css/theme.css";
 
 import { initCart } from "./cart";
 import { initCheckout } from "./checkout";
+import { initCurrency } from "./currency";
 import { initHero } from "./hero";
 import { initNavigation } from "./navigation";
 import { initShop } from "./shop";
@@ -13,6 +14,7 @@ import { initUi } from "./ui";
 
 initNavigation();
 initUi();
+initCurrency();
 initCart();
 initHero();
 initShop();

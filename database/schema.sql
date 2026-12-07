@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS orders (
     subtotal_cents INTEGER NOT NULL DEFAULT 0,
     shipping_cents INTEGER NOT NULL DEFAULT 0,
     total_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL DEFAULT 'USD',
+    exchange_rate REAL NOT NULL DEFAULT 1.0,
     status TEXT NOT NULL DEFAULT 'pending',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -3,7 +3,7 @@ $faq = [
     ['How do I choose a shade?', 'Tell us your skin tone and what you usually wear, and we will suggest where to start. Use the form on this page.'],
     ['How long does delivery take?', 'Standard delivery takes ' . config('shipping.standard.eta') . ' and express takes ' . config('shipping.express.eta') . '.'
         . ((int) config('free_shipping_over_cents') > 0 ? ' Standard shipping is free on orders over ' . money((int) config('free_shipping_over_cents')) . '.' : '')],
-    ['How do I pay?', 'You do not pay online. Choose "' . config('payment.delivery.label') . '" or "' . config('payment.transfer.label') . '" at checkout. We confirm every order by email first.'],
+    ['How do I pay?', 'At checkout you can choose from ' . implode(', ', array_column((array) config('payment'), 'label')) . '. We confirm every order by email.'],
     ['Can I change or cancel an order?', 'Yes, until it ships. Write to us with your order number as soon as you can.'],
 ];
 ?>
