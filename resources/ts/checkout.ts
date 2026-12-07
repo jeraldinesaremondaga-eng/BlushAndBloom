@@ -1,3 +1,4 @@
+import valid from "card-validator";
 import {
   AsYouType,
   getCountryCallingCode,
@@ -71,16 +72,17 @@ const CALLING_CODE_DEFAULT: Record<string, CountryCode> = {
   "599": "CW",
 };
 
+const SENSITIVE_FIELDS = new Set(["_token", "card_number", "card_expiry", "card_cvc"]);
+
 function remember(form: HTMLFormElement): void {
   const values: Record<string, string> = {};
   form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[name], textarea").forEach((field) => {
-    if (field.name === "_token" || field.type === "radio") return;
+    if (SENSITIVE_FIELDS.has(field.name) || field.type === "radio") return;
     values[field.name] = field.value;
   });
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(values));
   } catch {
-    /* storage can be blocked; the form still works */
   }
 }
 
@@ -89,11 +91,10 @@ function restore(form: HTMLFormElement): void {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as Record<string, string> | null;
     if (!saved) return;
     form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[name], textarea").forEach((field) => {
-      if (field.name === "_token" || field.type === "radio") return;
+      if (SENSITIVE_FIELDS.has(field.name) || field.type === "radio") return;
       if (field.value === "" && saved[field.name]) field.value = saved[field.name];
     });
   } catch {
-    /* ignore */
   }
 }
 
@@ -1124,7 +1125,219 @@ function setupCheckoutForm(form: HTMLFormElement): void {
     await wait(380);
   }
 
-  // --- Form submit validation ---
+  const cardPanel = form.querySelector<HTMLElement>("[data-card-panel]");
+  const cardNameInput = form.querySelector<HTMLInputElement>("[data-card-name]");
+  const cardNumberInput = form.querySelector<HTMLInputElement>("[data-card-number]");
+  const cardExpiryInput = form.querySelector<HTMLInputElement>("[data-card-expiry]");
+  const cardCvcInput = form.querySelector<HTMLInputElement>("[data-card-cvc]");
+  const cardCvcLabel = form.querySelector<HTMLElement>("[data-card-cvc-label]");
+  const cardBrandOut = form.querySelector<HTMLElement>("[data-card-brand]");
+  const brandPills = Array.from(form.querySelectorAll<HTMLElement>("[data-brand-pill]"));
+  const paymentRadios = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="payment"]'));
+  const GENERIC_CARD_SVG =
+    '<svg viewBox="0 0 28 20" width="28" height="20" fill="none" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h26" stroke="currentColor" stroke-width="1.5"/><path d="M5 14h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
+  let expectedCvcSize = 3;
+  let expectedCvcName = "CVC";
+
+  const isCardSelected = (): boolean =>
+    form.querySelector<HTMLInputElement>('input[name="payment"]:checked')?.value === "card";
+
+  function syncCardPanel(): void {
+    const active = isCardSelected();
+    if (cardPanel) cardPanel.hidden = !active;
+    [cardNameInput, cardNumberInput, cardExpiryInput, cardCvcInput].forEach((el) => {
+      if (!el) return;
+      el.required = active;
+      if (!active) setFieldError(el.closest<HTMLElement>(".field"), "");
+    });
+  }
+
+  function renderCardBrand(cardType: string | null, niceType: string | null): void {
+    brandPills.forEach((pill) => {
+      pill.classList.toggle("is-detected", cardType !== null && pill.dataset.brandPill === cardType);
+    });
+    if (!cardBrandOut) return;
+    if (!cardType || !niceType) {
+      cardBrandOut.innerHTML = GENERIC_CARD_SVG;
+      return;
+    }
+    const badgeClass =
+      cardType === "visa"
+        ? "card-input__badge--visa"
+        : cardType === "mastercard"
+          ? "card-input__badge--mastercard"
+          : cardType === "american-express"
+            ? "card-input__badge--american-express"
+            : "card-input__badge--other";
+    const shortLabel =
+      cardType === "visa"
+        ? "VISA"
+        : cardType === "mastercard"
+          ? "MC"
+          : cardType === "american-express"
+            ? "AMEX"
+            : niceType.toUpperCase();
+    cardBrandOut.innerHTML = `<span class="card-input__badge ${badgeClass}">${shortLabel}</span>`;
+  }
+
+  function formatCardNumberValue(raw: string): string {
+    const digitsOnly = raw.replace(/\D/g, "");
+    const check = valid.number(digitsOnly);
+    const card = check.card;
+    const maxLen = card ? Math.max(...card.lengths) : 16;
+    const gaps = card?.gaps ?? [4, 8, 12];
+    const clipped = digitsOnly.slice(0, maxLen);
+
+    expectedCvcSize = card?.code.size ?? 3;
+    expectedCvcName = card?.code.name ?? "CVC";
+    if (cardCvcLabel) cardCvcLabel.textContent = expectedCvcName;
+    if (cardCvcInput) {
+      cardCvcInput.maxLength = expectedCvcSize;
+      cardCvcInput.placeholder = expectedCvcSize === 4 ? "1234" : "123";
+      if (cardCvcInput.value.length > expectedCvcSize) {
+        cardCvcInput.value = cardCvcInput.value.slice(0, expectedCvcSize);
+      }
+    }
+    renderCardBrand(card?.type ?? null, card?.niceType ?? null);
+
+    let out = "";
+    for (let i = 0; i < clipped.length; i++) {
+      if (gaps.includes(i)) out += " ";
+      out += clipped[i];
+    }
+    return out;
+  }
+
+  function formatExpiryValue(raw: string, deleting: boolean): string {
+    let digits = raw.replace(/\D/g, "").slice(0, 4);
+    if (digits.length === 1 && Number(digits) > 1) {
+      digits = `0${digits}`;
+    } else if (digits.length >= 2) {
+      const month = Number(digits.slice(0, 2));
+      if (month === 0) {
+        digits = "01" + digits.slice(2);
+      } else if (month > 12) {
+        digits = digits[0] === "1" ? `12${digits.slice(2)}` : `0${digits[0]}${digits.slice(1, 3)}`;
+      }
+    }
+    if (digits.length > 2) {
+      return `${digits.slice(0, 2)} / ${digits.slice(2)}`;
+    }
+    if (digits.length === 2 && !deleting) {
+      return `${digits} / `;
+    }
+    return digits;
+  }
+
+  function validateCardNumberField(): boolean {
+    if (!isCardSelected() || !cardNumberInput) return true;
+    const wrap = cardNumberInput.closest<HTMLElement>(".field");
+    const digits = cardNumberInput.value.replace(/\D/g, "");
+    if (!digits) {
+      setFieldError(wrap, "Card number is required.");
+      return false;
+    }
+    const res = valid.number(digits);
+    if (!res.isValid) {
+      setFieldError(wrap, "Enter a valid card number.");
+      return false;
+    }
+    setFieldError(wrap, "");
+    return true;
+  }
+
+  function validateCardExpiryField(): boolean {
+    if (!isCardSelected() || !cardExpiryInput) return true;
+    const wrap = cardExpiryInput.closest<HTMLElement>(".field");
+    const raw = cardExpiryInput.value.trim();
+    if (!raw) {
+      setFieldError(wrap, "Expiry date is required.");
+      return false;
+    }
+    const res = valid.expirationDate(raw);
+    if (!res.isValid) {
+      setFieldError(wrap, "Enter a valid future expiry date (MM / YY).");
+      return false;
+    }
+    setFieldError(wrap, "");
+    return true;
+  }
+
+  function validateCardCvcField(): boolean {
+    if (!isCardSelected() || !cardCvcInput) return true;
+    const wrap = cardCvcInput.closest<HTMLElement>(".field");
+    const digits = cardCvcInput.value.replace(/\D/g, "");
+    if (!digits) {
+      setFieldError(wrap, `${expectedCvcName} is required.`);
+      return false;
+    }
+    const res = valid.cvv(digits, expectedCvcSize);
+    if (!res.isValid) {
+      setFieldError(wrap, `Enter a valid ${expectedCvcSize}-digit ${expectedCvcName}.`);
+      return false;
+    }
+    setFieldError(wrap, "");
+    return true;
+  }
+
+  paymentRadios.forEach((radio) => radio.addEventListener("change", syncCardPanel));
+  syncCardPanel();
+
+  cardNameInput?.addEventListener("blur", () => {
+    if (isCardSelected()) validateTextRequired(cardNameInput, "Name on card");
+  });
+  cardNameInput?.addEventListener("input", () => {
+    if (cardNameInput.value.trim()) setFieldError(cardNameInput.closest<HTMLElement>(".field"), "");
+  });
+
+  cardNumberInput?.addEventListener("input", () => {
+    const prevPos = cardNumberInput.selectionStart ?? cardNumberInput.value.length;
+    const digitsBefore = cardNumberInput.value.slice(0, prevPos).replace(/\D/g, "").length;
+    const formatted = formatCardNumberValue(cardNumberInput.value);
+    cardNumberInput.value = formatted;
+
+    let newPos = formatted.length;
+    if (digitsBefore === 0) {
+      newPos = 0;
+    } else {
+      let seen = 0;
+      for (let i = 0; i < formatted.length; i++) {
+        if (/\d/.test(formatted[i])) seen++;
+        if (seen === digitsBefore) {
+          newPos = i + 1;
+          break;
+        }
+      }
+    }
+    cardNumberInput.setSelectionRange(newPos, newPos);
+
+    const digits = formatted.replace(/\D/g, "");
+    if (valid.number(digits).isValid) {
+      setFieldError(cardNumberInput.closest<HTMLElement>(".field"), "");
+    }
+  });
+  cardNumberInput?.addEventListener("blur", validateCardNumberField);
+
+  let prevExpiryLen = 0;
+  cardExpiryInput?.addEventListener("input", () => {
+    const deleting = cardExpiryInput.value.length < prevExpiryLen;
+    cardExpiryInput.value = formatExpiryValue(cardExpiryInput.value, deleting);
+    prevExpiryLen = cardExpiryInput.value.length;
+    if (valid.expirationDate(cardExpiryInput.value).isValid) {
+      setFieldError(cardExpiryInput.closest<HTMLElement>(".field"), "");
+    }
+  });
+  cardExpiryInput?.addEventListener("blur", validateCardExpiryField);
+
+  cardCvcInput?.addEventListener("input", () => {
+    cardCvcInput.value = cardCvcInput.value.replace(/\D/g, "").slice(0, expectedCvcSize);
+    if (valid.cvv(cardCvcInput.value, expectedCvcSize).isValid) {
+      setFieldError(cardCvcInput.closest<HTMLElement>(".field"), "");
+    }
+  });
+  cardCvcInput?.addEventListener("blur", validateCardCvcField);
+
   let submitting = false;
   form.addEventListener("submit", async (ev) => {
     if (submitting) return;
@@ -1140,8 +1353,24 @@ function setupCheckoutForm(form: HTMLFormElement): void {
     const okCountry = validateCountryField();
     const okCity = okCountry ? await validateCityField() : (validateTextRequired(cityInput, "City"), false);
     const okPostcode = validatePostcodeField();
+    const okCardName = isCardSelected() ? validateTextRequired(cardNameInput, "Name on card") : true;
+    const okCardNumber = validateCardNumberField();
+    const okCardExpiry = validateCardExpiryField();
+    const okCardCvc = validateCardCvcField();
 
-    const allOk = okFirst && okLast && okPhone && okEmail && okAddress && okCountry && okCity && okPostcode;
+    const allOk =
+      okFirst &&
+      okLast &&
+      okPhone &&
+      okEmail &&
+      okAddress &&
+      okCountry &&
+      okCity &&
+      okPostcode &&
+      okCardName &&
+      okCardNumber &&
+      okCardExpiry &&
+      okCardCvc;
     if (!allOk) {
       form.querySelector<HTMLElement>(".has-error input, .has-error textarea")?.focus({ preventScroll: false });
       return;

@@ -204,6 +204,99 @@
                 @if ($errors->has('payment'))
                     <p class="field__error">{{ $errors->first('payment') }}</p>
                 @endif
+
+                @php
+                    $cardNameError = $errors->first('card_name');
+                    $cardNumberError = $errors->first('card_number');
+                    $cardExpiryError = $errors->first('card_expiry');
+                    $cardCvcError = $errors->first('card_cvc');
+                    $showCard = $paymentChoice === 'card';
+                @endphp
+                <div class="card-panel" data-card-panel@if (! $showCard) hidden @endif>
+                    <div class="card-panel__head">
+                        <span class="card-panel__title">Card details</span>
+                        <div class="card-brands" aria-hidden="true" data-card-brands>
+                            <span class="card-brand-pill" data-brand-pill="visa">VISA</span>
+                            <span class="card-brand-pill" data-brand-pill="mastercard">Mastercard</span>
+                            <span class="card-brand-pill" data-brand-pill="american-express">Amex</span>
+                        </div>
+                    </div>
+
+                    <div class="fields">
+                        <div class="field field--full{{ $cardNameError ? ' has-error' : '' }}">
+                            <label for="co-card-name">Name on card</label>
+                            <input
+                                id="co-card-name"
+                                name="card_name"
+                                type="text"
+                                autocomplete="cc-name"
+                                maxlength="80"
+                                placeholder="e.g. Jane Doe"
+                                value="{{ old('card_name', '') }}"
+                                data-card-name
+                                @if ($showCard) required @endif
+                                @if ($cardNameError) aria-invalid="true" aria-describedby="co-card-name-error" @endif
+                            >
+                            <p class="field__error" id="co-card-name-error" data-error-for="card_name"@if (! $cardNameError) hidden @endif>{{ $cardNameError }}</p>
+                        </div>
+
+                        <div class="field field--full{{ $cardNumberError ? ' has-error' : '' }}">
+                            <label for="co-card-number">Card number</label>
+                            <div class="card-input">
+                                <input
+                                    id="co-card-number"
+                                    name="card_number"
+                                    type="text"
+                                    inputmode="numeric"
+                                    autocomplete="cc-number"
+                                    maxlength="23"
+                                    placeholder="1234 5678 9012 3456"
+                                    data-card-number
+                                    @if ($showCard) required @endif
+                                    @if ($cardNumberError) aria-invalid="true" aria-describedby="co-card-number-error" @endif
+                                >
+                                <span class="card-input__brand" data-card-brand aria-live="polite">
+                                    <svg viewBox="0 0 28 20" width="28" height="20" fill="none" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h26" stroke="currentColor" stroke-width="1.5"/><path d="M5 14h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                </span>
+                            </div>
+                            <p class="field__error" id="co-card-number-error" data-error-for="card_number"@if (! $cardNumberError) hidden @endif>{{ $cardNumberError }}</p>
+                        </div>
+
+                        <div class="field{{ $cardExpiryError ? ' has-error' : '' }}">
+                            <label for="co-card-expiry">Expiry date</label>
+                            <input
+                                id="co-card-expiry"
+                                name="card_expiry"
+                                type="text"
+                                inputmode="numeric"
+                                autocomplete="cc-exp"
+                                maxlength="7"
+                                placeholder="MM / YY"
+                                data-card-expiry
+                                @if ($showCard) required @endif
+                                @if ($cardExpiryError) aria-invalid="true" aria-describedby="co-card-expiry-error" @endif
+                            >
+                            <p class="field__error" id="co-card-expiry-error" data-error-for="card_expiry"@if (! $cardExpiryError) hidden @endif>{{ $cardExpiryError }}</p>
+                        </div>
+
+                        <div class="field{{ $cardCvcError ? ' has-error' : '' }}">
+                            <label for="co-card-cvc" data-card-cvc-label>CVC</label>
+                            <input
+                                id="co-card-cvc"
+                                name="card_cvc"
+                                type="text"
+                                inputmode="numeric"
+                                autocomplete="cc-csc"
+                                maxlength="4"
+                                placeholder="123"
+                                data-card-cvc
+                                @if ($showCard) required @endif
+                                @if ($cardCvcError) aria-invalid="true" aria-describedby="co-card-cvc-error" @endif
+                            >
+                            <p class="field__error" id="co-card-cvc-error" data-error-for="card_cvc"@if (! $cardCvcError) hidden @endif>{{ $cardCvcError }}</p>
+                        </div>
+                    </div>
+                </div>
             </fieldset>
 
             <button class="btn btn-bloom btn-lg checkout__submit" type="submit" data-submit>Place order</button>

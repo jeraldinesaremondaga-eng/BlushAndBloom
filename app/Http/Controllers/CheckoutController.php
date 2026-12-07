@@ -124,12 +124,50 @@ class CheckoutController extends Controller
                     }
                 }
             }
+            if ($request->input('payment') === 'card') {
+                $cardName = trim((string) $request->input('card_name', ''));
+                $cardDigits = preg_replace('/\D+/', '', (string) $request->input('card_number', '')) ?? '';
+                $cardExpiry = trim((string) $request->input('card_expiry', ''));
+                $cardCvc = preg_replace('/\D+/', '', (string) $request->input('card_cvc', '')) ?? '';
+
+                if ($cardName === '') {
+                    $v->errors()->add('card_name', 'Name on card is required.');
+                }
+
+                if ($cardDigits === '') {
+                    $v->errors()->add('card_number', 'Card number is required.');
+                } elseif (strlen($cardDigits) < 13 || strlen($cardDigits) > 19 || ! $this->passesLuhn($cardDigits)) {
+                    $v->errors()->add('card_number', 'Enter a valid card number.');
+                }
+
+                if ($cardExpiry === '') {
+                    $v->errors()->add('card_expiry', 'Expiry date is required.');
+                } elseif (preg_match('/^(0[1-9]|1[0-2])\s*\/\s*(\d{2}|\d{4})$/', $cardExpiry, $m) !== 1) {
+                    $v->errors()->add('card_expiry', 'Enter a valid expiry date (MM / YY).');
+                } else {
+                    $expMonth = (int) $m[1];
+                    $expYear = strlen($m[2]) === 2 ? (2000 + (int) $m[2]) : (int) $m[2];
+                    $curYear = (int) gmdate('Y');
+                    $curMonth = (int) gmdate('n');
+                    if ($expYear < $curYear || ($expYear === $curYear && $expMonth < $curMonth)) {
+                        $v->errors()->add('card_expiry', 'This card has expired.');
+                    }
+                }
+
+                $isAmex = str_starts_with($cardDigits, '34') || str_starts_with($cardDigits, '37');
+                $expectedCvcLen = $isAmex ? 4 : 3;
+                if ($cardCvc === '') {
+                    $v->errors()->add('card_cvc', 'CVC is required.');
+                } elseif (strlen($cardCvc) !== $expectedCvcLen) {
+                    $v->errors()->add('card_cvc', "Enter a valid {$expectedCvcLen}-digit security code.");
+                }
+            }
         });
 
         if ($validator->fails()) {
             return redirect()->route('checkout.show')
                 ->withErrors($validator)
-                ->withInput()
+                ->withInput($request->except(['card_number', 'card_expiry', 'card_cvc']))
                 ->with('flash', ['type' => 'danger', 'message' => 'Some details need another look. They are marked below.']);
         }
 
@@ -204,5 +242,24 @@ class CheckoutController extends Controller
             'title' => 'Order placed | Blush and Bloom',
             'order' => $order,
         ]);
+    }
+
+    private function passesLuhn(string $digits): bool
+    {
+        $sum = 0;
+        $alt = false;
+        for ($i = strlen($digits) - 1; $i >= 0; $i--) {
+            $n = (int) $digits[$i];
+            if ($alt) {
+                $n *= 2;
+                if ($n > 9) {
+                    $n -= 9;
+                }
+            }
+            $sum += $n;
+            $alt = ! $alt;
+        }
+
+        return $sum % 10 === 0;
     }
 }

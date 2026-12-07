@@ -19,6 +19,7 @@
     "@fontsource/hanken-grotesk": "^5.0.0",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.3",
+    "card-validator": "^10.0.4",
     "country-state-city": "^3.2.1",
     "flag-icons": "^7.6.0",
     "gsap": "^3.12.5",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/card-validator": "^4.1.0",
     "typescript": "^5.5.0"
   }
 }
