@@ -741,7 +741,7 @@
                     <h2 class="dash-card__title">Add new product</h2>
                     <span class="muted">Prices are stored in USD and converted automatically</span>
                 </div>
-                <form method="post" action="{{ route('admin.products.create') }}" class="fields">
+                <form method="post" action="{{ route('admin.products.create') }}" enctype="multipart/form-data" class="fields">
                     @csrf
                     <div class="field">
                         <label for="prod-name">Product name</label>
@@ -765,8 +765,16 @@
                         <input id="prod-price" name="price" type="number" step="0.01" min="0.01" required placeholder="24.00">
                     </div>
                     <div class="field">
-                        <label for="prod-image">Image URL <span class="field__opt">optional</span></label>
-                        <input id="prod-image" name="image_url" type="url" maxlength="500" placeholder="https://images.unsplash.com/...">
+                        <label for="prod-image">Product image <span class="field__opt">optional · JPG, PNG, WebP</span></label>
+                        <div class="upload-field" data-upload-field>
+                            <input id="prod-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="upload-field__input" data-upload-input>
+                            <img class="upload-field__preview" src="" alt="Selected product preview" data-upload-preview hidden>
+                            <div class="upload-field__copy">
+                                <strong data-upload-name>Choose image file</strong>
+                                <span class="muted">Up to 5MB</span>
+                            </div>
+                            <button class="btn btn-quiet btn-sm upload-field__clear" type="button" data-upload-clear hidden>Clear</button>
+                        </div>
                     </div>
                     <div class="field field--full">
                         <label for="prod-desc">Description</label>
@@ -798,14 +806,14 @@
             @else
                 <div class="panel panel--table">
                     <div class="table-wrap">
-                        <table class="data-table">
+                        <table class="data-table data-table--products">
                             <thead>
                                 <tr>
                                     <th>Product</th>
                                     <th>Category</th>
-                                    <th class="num">Price</th>
-                                    <th class="num">Orders</th>
-                                    <th></th>
+                                    <th class="is-num">Price</th>
+                                    <th class="is-num">Orders</th>
+                                    <th class="is-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -816,28 +824,32 @@
                                         $prodSearch = strtolower($prod->name . ' ' . $prod->slug . ' ' . $prodCatLabel . ' ' . $prodGroup);
                                         $linkedOrders = (int) ($prod->order_items_count ?? 0);
                                     @endphp
-                                    <tr data-product-row data-group="{{ $prodGroup }}" data-search="{{ $prodSearch }}">
+                                    <tr class="data-table__row" data-product-row data-group="{{ $prodGroup }}" data-search="{{ $prodSearch }}">
                                         <td>
                                             <div class="admin-prod">
                                                 @if ($prod->image_url !== '')
                                                     <img class="admin-prod__thumb" src="{{ $prod->image_url }}" alt="" loading="lazy" onerror="this.remove()">
+                                                @else
+                                                    <span class="admin-prod__thumb admin-prod__thumb--empty" aria-hidden="true"></span>
                                                 @endif
-                                                <div>
-                                                    <a class="admin-prod__name" href="{{ route('shop.show', ['slug' => $prod->slug]) }}" target="_blank" rel="noopener">{{ $prod->name }}</a>
-                                                    <span class="sub-line">{{ $prod->description }}</span>
+                                                <div class="admin-prod__meta">
+                                                    <a class="cell-primary admin-prod__name" href="{{ route('shop.show', ['slug' => $prod->slug]) }}" target="_blank" rel="noopener">{{ $prod->name }}</a>
+                                                    <span class="cell-sub admin-prod__desc">{{ $prod->description }}</span>
                                                 </div>
                                             </div>
                                         </td>
                                         <td>
-                                            {{ $prodCatLabel }}
-                                            <span class="sub-line">{{ $groups[$prodGroup] ?? ucfirst($prodGroup) }}</span>
+                                            <span class="cell-primary">{{ $prodCatLabel }}</span>
+                                            <span class="cell-sub">{{ $groups[$prodGroup] ?? ucfirst($prodGroup) }}</span>
                                         </td>
-                                        <td class="num">
-                                            <strong>{{ money((int) $prod->price_cents) }}</strong>
-                                            <span class="sub-line">${{ number_format(((int) $prod->price_cents) / 100, 2) }} USD</span>
+                                        <td class="is-num">
+                                            <strong class="cell-primary">{{ money((int) $prod->price_cents) }}</strong>
+                                            <span class="cell-sub">${{ number_format(((int) $prod->price_cents) / 100, 2) }} USD</span>
                                         </td>
-                                        <td class="num">{{ $linkedOrders }}</td>
-                                        <td class="num">
+                                        <td class="is-num">
+                                            <span class="cell-primary">{{ $linkedOrders }}</span>
+                                        </td>
+                                        <td class="is-end">
                                             @if ($linkedOrders > 0)
                                                 <button class="btn btn-quiet btn-sm" type="button" disabled title="Linked to {{ $linkedOrders }} order item(s)">In orders</button>
                                             @else

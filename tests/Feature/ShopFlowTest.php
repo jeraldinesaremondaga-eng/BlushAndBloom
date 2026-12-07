@@ -267,7 +267,6 @@ class ShopFlowTest extends TestCase
                 'category' => 'blush',
                 'price' => '24.50',
                 'description' => 'A sheer liquid tint that melts into cheeks.',
-                'image_url' => '',
             ])->assertRedirect('/admin#products');
 
         $created = Product::query()->where('slug', 'velvet-rose-cheek-tint')->firstOrFail();

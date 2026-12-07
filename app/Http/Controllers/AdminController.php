@@ -56,7 +56,6 @@ class AdminController extends Controller
         $name = mb_substr(trim((string) $request->input('name', '')), 0, 120);
         $category = trim((string) $request->input('category', ''));
         $description = mb_substr(trim((string) $request->input('description', '')), 0, 500);
-        $imageUrl = mb_substr(trim((string) $request->input('image_url', '')), 0, 500);
         $priceRaw = str_replace(',', '', trim((string) $request->input('price', '')));
 
         if ($name === '') {
@@ -76,20 +75,49 @@ class AdminController extends Controller
             return $this->finish('danger', 'Enter a short product description.', '#products');
         }
 
-        if (
-            $imageUrl !== ''
-            && ! str_starts_with($imageUrl, '/')
-            && ! filter_var($imageUrl, FILTER_VALIDATE_URL)
-        ) {
-            return $this->finish('danger', 'Enter a valid image URL starting with http://, https://, or /.', '#products');
-        }
-
         $baseSlug = Str::slug($name) ?: 'product';
         $slug = $baseSlug;
         $suffix = 2;
         while (Product::query()->where('slug', $slug)->exists()) {
             $slug = $baseSlug . '-' . $suffix;
             $suffix++;
+        }
+
+        $imageUrl = '';
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            if ($file === null || ! $file->isValid()) {
+                return $this->finish('danger', 'The image upload failed. Try another file.', '#products');
+            }
+
+            $mime = (string) ($file->getMimeType() ?? '');
+            $allowed = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                'image/gif' => 'gif',
+            ];
+            if (! isset($allowed[$mime])) {
+                return $this->finish('danger', 'Upload a JPG, PNG, WebP, or GIF image.', '#products');
+            }
+
+            if ($file->getSize() > 5 * 1024 * 1024) {
+                return $this->finish('danger', 'Image must be 5MB or smaller.', '#products');
+            }
+
+            $ext = $allowed[$mime];
+            $filename = $slug . '.' . $ext;
+            $dir = public_path('images/products');
+
+            if ((is_dir($dir) && is_writable($dir)) || (! is_dir($dir) && @mkdir($dir, 0755, true))) {
+                $file->move($dir, $filename);
+                $imageUrl = '/images/products/' . $filename;
+            } else {
+                $raw = file_get_contents($file->getRealPath());
+                if ($raw !== false) {
+                    $imageUrl = 'data:' . $mime . ';base64,' . base64_encode($raw);
+                }
+            }
         }
 
         Product::query()->create([
@@ -117,7 +145,16 @@ class AdminController extends Controller
         }
 
         $name = $product->name;
+        $imageUrl = (string) $product->image_url;
         $product->delete();
+
+        if (str_starts_with($imageUrl, '/images/products/')) {
+            $stillUsed = Product::query()->where('image_url', $imageUrl)->exists();
+            $path = public_path(ltrim($imageUrl, '/'));
+            if (! $stillUsed && is_file($path) && is_writable($path)) {
+                @unlink($path);
+            }
+        }
 
         return $this->finish('success', 'Product "' . $name . '" removed.', '#products');
     }

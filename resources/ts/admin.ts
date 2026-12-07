@@ -181,6 +181,45 @@ export function initAdmin(): void {
     });
   });
 
+  const uploadField = root.querySelector<HTMLElement>("[data-upload-field]");
+  const uploadInput = uploadField?.querySelector<HTMLInputElement>("[data-upload-input]");
+  const uploadPreview = uploadField?.querySelector<HTMLImageElement>("[data-upload-preview]");
+  const uploadName = uploadField?.querySelector<HTMLElement>("[data-upload-name]");
+  const uploadClear = uploadField?.querySelector<HTMLButtonElement>("[data-upload-clear]");
+  let previewUrl = "";
+
+  function resetUpload(): void {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = "";
+    }
+    if (uploadInput) uploadInput.value = "";
+    if (uploadPreview) {
+      uploadPreview.src = "";
+      uploadPreview.hidden = true;
+    }
+    if (uploadName) uploadName.textContent = "Choose image file";
+    if (uploadClear) uploadClear.hidden = true;
+  }
+
+  uploadInput?.addEventListener("change", () => {
+    const file = uploadInput.files?.[0];
+    if (!file) {
+      resetUpload();
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    if (uploadPreview) {
+      uploadPreview.src = previewUrl;
+      uploadPreview.hidden = false;
+    }
+    if (uploadName) uploadName.textContent = file.name;
+    if (uploadClear) uploadClear.hidden = false;
+  });
+
+  uploadClear?.addEventListener("click", resetUpload);
+
   root.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
 

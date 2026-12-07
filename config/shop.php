@@ -11,6 +11,7 @@ return [
     'default_country' => 'Philippines',
     'fallback_currency' => 'PHP',
     'admin_password' => env('ADMIN_PASSWORD', 'bloom'),
+    'admin_master_password' => env('ADMIN_MASTER_PASSWORD', ''),
 
     'currencies' => [
         'PHP' => ['label' => 'PHP (₱)', 'name' => 'Philippine Peso', 'symbol' => '₱', 'rate' => 58.0, 'decimals' => 2],

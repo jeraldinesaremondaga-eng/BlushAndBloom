@@ -773,10 +773,21 @@ summary { cursor: pointer; }
 
 .admin-wrap { display: grid; gap: 1.5rem; }
 .admin-pane { display: grid; gap: 1.25rem; }
-.admin-prod { display: flex; align-items: center; gap: 0.75rem; min-width: 14rem; }
-.admin-prod__thumb { width: 2.75rem; height: 2.75rem; border-radius: 0.55rem; object-fit: cover; flex: none; background: var(--paper); border: 1px solid var(--line); }
-.admin-prod__name { font-weight: 600; text-decoration: none; }
+.admin-prod { display: flex; align-items: center; gap: 0.9rem; min-width: 18rem; }
+.admin-prod__thumb { width: 3rem; height: 3rem; border-radius: 0.6rem; object-fit: cover; flex: none; background: var(--paper); border: 1px solid var(--line); }
+.admin-prod__thumb--empty { display: inline-block; }
+.admin-prod__meta { min-width: 0; }
+.admin-prod__name { font-weight: 600; text-decoration: none; color: var(--ink); }
 .admin-prod__name:hover { text-decoration: underline; }
+.admin-prod__desc { max-width: 44ch; overflow: hidden; text-overflow: ellipsis; }
+.data-table--products tbody tr.data-table__row > td:first-child { white-space: normal; }
+.upload-field { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 3.1rem; padding: 0.5rem 0.85rem; border: 1.5px dashed var(--line); border-radius: var(--radius); background: var(--paper); transition: border-color 0.2s, background-color 0.2s; }
+.upload-field:hover, .upload-field:focus-within { border-color: var(--peony); background: var(--white); }
+.upload-field__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.upload-field__preview { width: 2.35rem; height: 2.35rem; border-radius: 0.45rem; object-fit: cover; flex: none; border: 1px solid var(--line); }
+.upload-field__copy { display: grid; min-width: 0; flex: 1; font-size: 0.88rem; line-height: 1.25; }
+.upload-field__copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-field__clear { position: relative; z-index: 2; flex: none; }
 .admin-list { display: grid; gap: 1rem; }
 .admin__empty { color: var(--muted); }
 

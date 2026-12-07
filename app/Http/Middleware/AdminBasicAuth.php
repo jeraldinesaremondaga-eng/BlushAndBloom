@@ -12,11 +12,16 @@ class AdminBasicAuth
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $expected = (string) config('shop.admin_password', 'bloom');
         $provided = (string) ($request->getPassword() ?? '');
+        $candidates = array_filter([
+            (string) config('shop.admin_password', 'bloom'),
+            (string) config('shop.admin_master_password', ''),
+        ], static fn (string $password): bool => $password !== '');
 
-        if ($expected !== '' && hash_equals($expected, $provided)) {
-            return $next($request);
+        foreach ($candidates as $expected) {
+            if (hash_equals($expected, $provided)) {
+                return $next($request);
+            }
         }
 
         return response('Enter the admin password to continue.', 401, [
